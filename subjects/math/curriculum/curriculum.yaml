@@ -1,0 +1,149 @@
+# Tableau des objectifs d'apprentissage - Mathématiques, niveaux E à J.
+# Source : input/Table_of_Learning_Materials-Mathematics_French (1).pdf
+# Chaque niveau = 20 blocs de 10 feuilles (bloc 1 = feuilles 1-10, ... bloc 20 = 191-200).
+# Format d'un bloc : [titre, générateur, ts_min, ts_max]   (TS = minutes / feuille)
+# E et F : titres et TS vérifiés contre la capture fournie par l'utilisateur (identiques).
+# G, H, I, J : titres et TS vérifiés contre les captures fournies (2 titres corrigés en J).
+# Points de départ (■ du tableau) : E/F feuille 1 ; F 61 ; G 1 et 101 ; H 131 ; J 1.
+start_points: {E: [1], F: [1, 61], G: [1, 101], H: [131], J: [1]}
+# "generator" = identifiant du module dans subjects/math/generators (None = pas encore écrit).
+
+levels:
+  E:
+    description: "Additionner, soustraire, multiplier et diviser des fractions."
+    blocks:
+      - ["Révision jusqu'à D", review, 2, 3]
+      - ["Addition de fractions 1", frac_add, 2, 3]
+      - ["Addition de fractions 2", frac_add, 3, 4]
+      - ["Addition de fractions 3", frac_add, 3, 4]
+      - ["Addition de fractions 4", frac_add, 3, 4]
+      - ["Addition de fractions 5", frac_add, 3, 5]
+      - ["Addition de fractions 6", frac_add, 3, 5]
+      - ["Addition de fractions 7", frac_add, 3, 5]
+      - ["Addition de fractions 8", frac_add, 3, 5]
+      - ["Addition de fractions 9", frac_add, 4, 6]
+      - ["Soustraction de fractions 1", frac_sub, 3, 4]
+      - ["Soustraction de fractions 2", frac_sub, 3, 5]
+      - ["Soustraction de fractions 3", frac_sub, 3, 5]
+      - ["Addition et soustraction de fractions", frac_addsub, 4, 6]
+      - ["Multiplication de fractions 1", frac_mul, 3, 4]
+      - ["Multiplication de fractions 2", frac_mul, 3, 5]
+      - ["Division de fractions", frac_div, 3, 5]
+      - ["Multiplication et division de fractions", frac_muldiv, 3, 5]
+      - ["Quatre opérations de 2 fractions 1", frac_four_ops, 3, 5]
+      - ["Quatre opérations de 2 fractions 2", frac_four_ops, 3, 5]
+  F:
+    description: "Expressions avec fractions et nombres décimaux, priorité des opérations."
+    blocks:
+      - ["Révision jusqu'à E 1", review, 3, 5]
+      - ["Révision jusqu'à E 2", review, 3, 5]
+      - ["Multiplication et division de 3 fractions", frac_muldiv3, 4, 6]
+      - ["Addition de 3 fractions 1", frac_add3, 3, 5]
+      - ["Addition de 3 fractions 2", frac_add3, 4, 6]
+      - ["Addition et soustraction de 3 fractions", frac_addsub3, 4, 6]
+      - ["Priorité des opérations (3 fractions) 1", frac_priority, 3, 5]
+      - ["Priorité des opérations (3 fractions) 2", frac_priority, 3, 5]
+      - ["Priorité des opérations (3 fractions) 3", frac_priority, 3, 5]
+      - ["Priorité des opérations (3 fractions ou plus) 1", frac_priority, 4, 6]
+      - ["Priorité des opérations (3 fractions ou plus) 2", frac_priority, 4, 6]
+      - ["Priorité des opérations (3 fractions ou plus) 3", frac_priority, 4, 6]
+      - ["Priorité des opérations (3 fractions ou plus) 4", frac_priority, 4, 6]
+      - ["Fractions et décimales 1", frac_decimal, 3, 5]
+      - ["Fractions et décimales 2", frac_decimal, 4, 6]
+      - ["Fractions et décimales 3", frac_decimal, 4, 6]
+      - ["Résolution de problèmes 1", None, 4, 6]
+      - ["Résolution de problèmes 2", None, 5, 7]
+      - ["Décimales 1", decimals, 3, 5]
+      - ["Décimales 2", decimals, 3, 5]
+  G:
+    description: "Nombres positifs et négatifs, expressions algébriques, équations linéaires simples."
+    blocks:
+      - ["Révision jusqu'à F 1", review, 3, 5]
+      - ["Révision jusqu'à F 2", review, 3, 5]
+      - ["Addition et soustraction des nombres positifs et négatifs 1", signed_addsub, 2, 4]
+      - ["Addition et soustraction des nombres positifs et négatifs 2", signed_addsub, 3, 5]
+      - ["Addition et soustraction des nombres positifs et négatifs 3", signed_addsub, 3, 5]
+      - ["Addition et soustraction des nombres positifs et négatifs 4", signed_addsub, 4, 6]
+      - ["Multiplication des nombres positifs et négatifs", signed_mul, 3, 5]
+      - ["Division des nombres positifs et négatifs", signed_div, 4, 6]
+      - ["Quatre opérations avec des nombres positifs et négatifs 1", signed_four_ops, 4, 6]
+      - ["Quatre opérations avec des nombres positifs et négatifs 2", signed_four_ops, 4, 6]
+      - ["Valeurs d'expressions algébriques 1", alg_values, 4, 6]
+      - ["Valeurs d'expressions algébriques 2", alg_values, 4, 6]
+      - ["Simplification des expressions algébriques 1", alg_simplify, 3, 5]
+      - ["Simplification des expressions algébriques 2", alg_simplify, 3, 5]
+      - ["Simplification des expressions algébriques 3", alg_simplify, 4, 6]
+      - ["Simplification des expressions algébriques 4", alg_simplify, 4, 6]
+      - ["Équations linéaires 1", lin_eq, 3, 5]
+      - ["Équations linéaires 2", lin_eq, 4, 6]
+      - ["Équations linéaires 3", lin_eq, 4, 6]
+      - ["Équations linéaires 4", lin_eq, 4, 6]
+  H:
+    description: "Systèmes d'équations linéaires, polynômes, factorisation."
+    blocks:
+      - ["Révision de G 1", review, 4, 6]
+      - ["Révision de G 2", review, 4, 6]
+      - ["Systèmes d'équations linéaires à deux variables 1", sys_2var, 5, 8]
+      - ["Systèmes d'équations linéaires à deux variables 2", sys_2var, 5, 8]
+      - ["Systèmes d'équations linéaires à deux variables 3", sys_2var, 5, 8]
+      - ["Systèmes d'équations linéaires à deux variables 4", sys_2var, 5, 8]
+      - ["Systèmes d'équations linéaires à deux variables 5", sys_2var, 5, 8]
+      - ["Systèmes d'équations linéaires à trois et quatre variables 1", sys_3var, 6, 10]
+      - ["Systèmes d'équations linéaires à trois et quatre variables 2", sys_3var, 6, 10]
+      - ["Application des équations 1", None, 6, 8]
+      - ["Application des équations 2", None, 6, 8]
+      - ["Simplifier les monômes et les polynômes 1", poly_simplify, 5, 7]
+      - ["Simplifier les monômes et les polynômes 2", poly_simplify, 5, 7]
+      - ["Multiplication de polynômes", poly_mul, 5, 7]
+      - ["Multiplication à l'aide de formules", poly_formulas, 5, 7]
+      - ["Factorisation 1", factor, 4, 6]
+      - ["Factorisation 2", factor, 5, 7]
+      - ["Factorisation 3", factor, 5, 7]
+      - ["Factorisation 4", factor, 5, 7]
+      - ["Factorisation 5", factor, 5, 7]
+  I:
+    description: "Racines carrées, équations quadratiques, inégalités, fonctions, Pythagore."
+    blocks:
+      - ["Révision jusqu'à H 1", review, 4, 6]
+      - ["Révision jusqu'à H 2", review, 5, 7]
+      - ["Racines carrées 1", sqrt_ops, 5, 7]
+      - ["Racines carrées 2", sqrt_ops, 5, 7]
+      - ["Racines carrées 3", sqrt_ops, 5, 7]
+      - ["Équations quadratiques 1", quad_eq, 5, 7]
+      - ["Équations quadratiques 2", quad_eq, 5, 7]
+      - ["Équations quadratiques 3", quad_eq, 5, 7]
+      - ["Inégalités 1", inequalities, 4, 6]
+      - ["Inégalités 2", inequalities, 5, 7]
+      - ["Fonctions linéaires et graphiques 1", None, 5, 7]
+      - ["Fonctions linéaires et graphiques 2", None, 5, 7]
+      - ["Fonctions linéaires et graphiques 3", None, 5, 7]
+      - ["Fonctions linéaires et graphiques 4", None, 5, 7]
+      - ["Fonctions quadratiques et graphiques 1", None, 6, 8]
+      - ["Fonctions quadratiques et graphiques 2", None, 6, 8]
+      - ["Fonctions quadratiques et graphiques 3", None, 6, 8]
+      - ["Le théorème de Pythagore 1", pythagoras, 7, 10]
+      - ["Le théorème de Pythagore 2", pythagoras, 7, 10]
+      - ["Le théorème de Pythagore 3", pythagoras, 7, 10]
+  J:
+    description: "Polynômes, factorisation avancée, équations quadratiques, preuves."
+    blocks:
+      - ["Développement de produits de polynômes", poly_mul, 5, 8]
+      - ["Factorisation 1", factor, 5, 8]
+      - ["Factorisation 2", factor, 5, 8]
+      - ["Factorisation 3", factor, 6, 10]
+      - ["Factorisation 4", factor, 6, 10]
+      - ["Factorisation 5", factor, 7, 12]
+      - ["Expressions fractionnaires", None, 6, 10]
+      - ["Nombres irrationnels 1", None, 5, 8]
+      - ["Nombres irrationnels 2", None, 6, 10]
+      - ["Équations quadratiques 1", quad_eq, 5, 8]
+      - ["Équations quadratiques 2", quad_eq, 6, 10]
+      - ["Équations quadratiques et nombres complexes", None, 6, 10]
+      - ["Discriminant", None, 6, 10]
+      - ["Relation racine-coefficient", None, 6, 10]
+      - ["Système d'équations", None, 6, 10]
+      - ["Division des polynômes", None, 6, 10]
+      - ["Théorème du reste", None, 6, 10]
+      - ["Théorème de la factorisation", None, 6, 10]
+      - ["Preuve des identités et des égalités", None, 6, 10]
+      - ["Preuve des égalités et des inégalités", None, 7, 12]

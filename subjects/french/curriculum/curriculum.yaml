@@ -1,0 +1,112 @@
+# Progression de français : 7 niveaux (primaire 5 -> secondaire 5), 10 blocs de 10 feuilles = 100 feuilles par niveau.
+# La position de la feuille dans le bloc fixe l'approche (voir subjects/french/sheets/builder.py) :
+#   1 conjugaison A · 2 conjugaison B · 3 grammaire · 4 conjugaison C · 5 homophones / inf-PP · 6 grammaire
+#   7 conjugaison mixte · 8 dictée à trous · 9 révision mixte · 10 dictée
+#
+# Un bloc : title (thème de conjugaison), pools (familles de verbes de lexicon/verbs.yaml), tenses (temps travaillés),
+#           gram (thème de grammaire), hom (homophones ou infinitif / participe passé).
+# Temps : present, imparfait, futur, conditionnel, passe_compose, plus_que_parfait, subjonctif.
+# ts : temps standard par feuille (minutes), par approche.
+#
+# Les feuilles de grammaire, d'homophones et de dictée sont annoncées dans le titre mais remplacées, en attendant leurs
+# générateurs, par des exercices de conjugaison mélangée (module livré par phases).
+
+levels:
+  P5:
+    description: Primaire 5
+    ts: {conj: [4, 8], other: [4, 8], dictee: [10, 15]}
+    blocks:
+      - {title: "Présent : verbes du 1er groupe", pools: [g1], tenses: [present], gram: "Le GN : genre et nombre", hom: "a / à, et / est"}
+      - {title: "Présent : être, avoir, aller", pools: [aux], tenses: [present], gram: "L'adjectif dans le GN", hom: "on / ont, son / sont"}
+      - {title: "Présent : verbes du 2e groupe", pools: [g2], tenses: [present], gram: "Le sujet et le verbe", hom: "ce / se, ces / ses"}
+      - {title: "Imparfait : 1er groupe, être, avoir", pools: [g1, aux], tenses: [imparfait], gram: "Le pluriel des noms (-x, -aux)", hom: "ou / où, mais / mes"}
+      - {title: "Présent : faire, dire, prendre, venir, pouvoir, vouloir", pools: [g3_courants], tenses: [present], gram: "Le féminin des adjectifs", hom: "la / là / l'a, leur / leurs"}
+      - {title: "Futur simple : 1er groupe, être, avoir", pools: [g1, aux], tenses: [futur], gram: "Le sujet éloigné du verbe", hom: "peu / peut / peux, quel / qu'elle"}
+      - {title: "Imparfait : 2e groupe et verbes courants", pools: [g2, g3_courants], tenses: [imparfait], gram: "L'adjectif attribut", hom: "Infinitif ou participe passé (é / er)"}
+      - {title: "Passé composé avec avoir : 1er groupe", pools: [g1], tenses: [passe_compose], gram: "Les formes du participe passé", hom: "é / er / ez"}
+      - {title: "Futur simple : 2e groupe et verbes courants", pools: [g2, g3_courants], tenses: [futur], gram: "Le GN complet", hom: "Révision des homophones"}
+      - {title: "Bilan de P5 : présent, imparfait, futur, passé composé", pools: [g1, g2, aux, g3_courants], tenses: [present, imparfait, futur, passe_compose], gram: "Mélange", hom: "Mélange"}
+  P6:
+    description: Primaire 6
+    ts: {conj: [4, 8], other: [4, 8], dictee: [10, 15]}
+    blocks:
+      - {title: "Présent : verbes du 3e groupe (voir, savoir, partir, mettre…)", pools: [g3_etendus], tenses: [present], gram: "Le GN complexe", hom: "Révision de P5"}
+      - {title: "Imparfait : 3e groupe, verbes en -cer, -ger, -yer", pools: [g3_etendus, g1_spell], tenses: [imparfait], gram: "L'attribut du sujet", hom: "ou / où, la / là / l'a"}
+      - {title: "Futur simple : verbes irréguliers", pools: [g3_etendus, g1_spell], tenses: [futur], gram: "Le sujet inversé ou éloigné", hom: "leur / leurs, ses / ces"}
+      - {title: "Passé composé avec avoir : 3e groupe", pools: [g3_courants, g3_etendus], tenses: [passe_compose], gram: "Le participe passé avec avoir (introduction)", hom: "é / er / ez"}
+      - {title: "Passé composé avec être", pools: [g1_etre, etre_verbs], tenses: [passe_compose], gram: "Le participe passé avec être", hom: "son / sont, on / on n'"}
+      - {title: "Conditionnel présent : 1er et 2e groupe", pools: [g1, g2], tenses: [conditionnel], gram: "L'accord avec « qui »", hom: "c'est / s'est, ce / se"}
+      - {title: "Plus-que-parfait", pools: [g1, g3_courants], tenses: [plus_que_parfait], gram: "Le participe passé avec avoir : complément direct avant", hom: "sait / c'est"}
+      - {title: "Conditionnel présent : 3e groupe", pools: [g3_courants, g3_etendus], tenses: [conditionnel], gram: "Le participe passé employé seul", hom: "Infinitif ou participe passé"}
+      - {title: "Mélange des temps de l'indicatif", pools: [g1, g2, g3_courants], tenses: [present, imparfait, futur, conditionnel, passe_compose, plus_que_parfait], gram: "Accords combinés", hom: "Révision"}
+      - {title: "Bilan de P6", pools: [g1, g2, aux, g3_courants, g3_etendus], tenses: [present, imparfait, futur, conditionnel, passe_compose, plus_que_parfait], gram: "Mélange", hom: "Mélange"}
+  S1:
+    description: Secondaire 1
+    ts: {conj: [4, 7], other: [4, 7], dictee: [10, 15]}
+    blocks:
+      - {title: "Présent : 3e groupe complet", pools: [g3_etendus, g3_difficiles], tenses: [present], gram: "Le GN avec compléments", hom: "quel / quelle / qu'elle"}
+      - {title: "Imparfait et passé composé", pools: [g3_etendus], tenses: [imparfait, passe_compose], gram: "L'accord sujet-verbe complexe", hom: "plutôt / plus tôt"}
+      - {title: "Subjonctif présent : être, avoir, 1er groupe", pools: [aux, g1], tenses: [subjonctif], gram: "Le participe passé avec avoir", hom: "quelque / quel que"}
+      - {title: "Subjonctif présent : 2e groupe, verbes en -cer, -ger, -yer", pools: [g2, g1_spell], tenses: [subjonctif], gram: "Le participe passé employé seul", hom: "é / er / ez"}
+      - {title: "Passé composé : verbes conjugués avec être", pools: [etre_verbs, g3_etendus], tenses: [passe_compose], gram: "Le sujet inversé ou éloigné", hom: "tout / tous"}
+      - {title: "Plus-que-parfait : 3e groupe", pools: [g3_etendus], tenses: [plus_que_parfait], gram: "Le complément direct placé avant", hom: "si / s'y, ni / n'y"}
+      - {title: "Conditionnel présent : 3e groupe", pools: [g3_etendus, g3_difficiles], tenses: [conditionnel], gram: "Le GN complexe", hom: "c'est / s'est, sait / sais"}
+      - {title: "Futur simple : verbes difficiles", pools: [g3_difficiles, g1_spell], tenses: [futur], gram: "L'attribut du sujet", hom: "sans / s'en, quand / quant"}
+      - {title: "Tous les temps : mélange", pools: [g1, g2, g3_courants, g3_etendus], tenses: [present, imparfait, futur, conditionnel, passe_compose, plus_que_parfait, subjonctif], gram: "Accords combinés", hom: "Révision"}
+      - {title: "Bilan de S1", pools: [g1, g2, aux, g3_courants, g3_etendus, g3_difficiles], tenses: [present, imparfait, futur, conditionnel, passe_compose, plus_que_parfait, subjonctif], gram: "Mélange", hom: "Mélange"}
+  S2:
+    description: Secondaire 2
+    ts: {conj: [4, 7], other: [4, 7], dictee: [10, 15]}
+    blocks:
+      - {title: "Subjonctif présent : 3e groupe", pools: [g3_courants, g3_etendus], tenses: [subjonctif], gram: "Les verbes pronominaux : accord du participe passé", hom: "Révision de S1"}
+      - {title: "Subjonctif présent : verbes irréguliers", pools: [aux, g3_courants], tenses: [subjonctif], gram: "Le participe passé avec « en » et « l' »", hom: "quoique / quoi que"}
+      - {title: "Passé composé : tous les verbes", pools: [g1_spell, g3_etendus, etre_verbs], tenses: [passe_compose], gram: "Les verbes pronominaux au passé composé", hom: "parce que / par ce que"}
+      - {title: "Conditionnel et hypothèses avec « si »", pools: [g1, g2, g3_courants], tenses: [conditionnel, imparfait], gram: "La concordance conditionnel et hypothèse", hom: "quand / quant / qu'en"}
+      - {title: "Plus-que-parfait : tous les verbes", pools: [g3_etendus, etre_verbs], tenses: [plus_que_parfait], gram: "Les mots tout, même, quelque", hom: "sans / s'en / c'en"}
+      - {title: "Futur et conditionnel : verbes difficiles", pools: [g3_difficiles, g1_spell], tenses: [futur, conditionnel], gram: "Les accords du participe passé : révision", hom: "peu / peut / peux"}
+      - {title: "Présent et imparfait : verbes difficiles", pools: [g3_difficiles, g3_etendus], tenses: [present, imparfait], gram: "L'accord du verbe avec un sujet éloigné", hom: "ce / se, c'est / s'est"}
+      - {title: "Subjonctif ou indicatif ?", pools: [g1, g2, g3_courants], tenses: [subjonctif, present], gram: "Le mode après certaines conjonctions", hom: "Infinitif ou participe passé"}
+      - {title: "Tous les temps : mélange", pools: [g1, g2, g3_courants, g3_etendus, g3_difficiles], tenses: [present, imparfait, futur, conditionnel, passe_compose, plus_que_parfait, subjonctif], gram: "Accords combinés", hom: "Révision"}
+      - {title: "Bilan de S2", pools: [g1, g2, aux, g3_courants, g3_etendus, g3_difficiles], tenses: [present, imparfait, futur, conditionnel, passe_compose, plus_que_parfait, subjonctif], gram: "Mélange", hom: "Mélange"}
+  S3:
+    description: Secondaire 3
+    ts: {conj: [3, 6], other: [4, 7], dictee: [10, 15]}
+    blocks:
+      - {title: "Subjonctif présent : aller, faire, pouvoir, savoir, vouloir", pools: [g3_courants, g3_etendus], tenses: [subjonctif], gram: "Le participe passé suivi d'un infinitif", hom: "quoique / quoi que"}
+      - {title: "Présent et subjonctif : mélange", pools: [g3_etendus, g3_difficiles], tenses: [present, subjonctif], gram: "Les noms collectifs", hom: "parce que / par ce que"}
+      - {title: "Passé composé et plus-que-parfait", pools: [g3_etendus, g3_difficiles, etre_verbs], tenses: [passe_compose, plus_que_parfait], gram: "Les sujets multiples", hom: "quand / quant / qu'en"}
+      - {title: "Futur et conditionnel présent", pools: [g3_etendus, g3_difficiles, g1_spell], tenses: [futur, conditionnel], gram: "Le participe passé des verbes pronominaux", hom: "sans / s'en / c'en"}
+      - {title: "Imparfait et passé composé : emploi", pools: [g3_etendus, etre_verbs], tenses: [imparfait, passe_compose], gram: "L'accord avec un pronom relatif", hom: "ni / n'y, si / s'y"}
+      - {title: "Verbes en -cer, -ger, -yer, -eler, -eter à tous les temps", pools: [g1_spell], tenses: [present, imparfait, futur, conditionnel, subjonctif], gram: "Les accords : révision", hom: "plutôt / plus tôt"}
+      - {title: "Verbes du 3e groupe à tous les temps", pools: [g3_courants, g3_etendus], tenses: [present, imparfait, futur, conditionnel, subjonctif], gram: "L'accord de l'attribut", hom: "Infinitif ou participe passé"}
+      - {title: "Subjonctif : verbes difficiles", pools: [g3_difficiles, g3_etendus], tenses: [subjonctif], gram: "Les accords complexes", hom: "tout / tous, quelque / quel que"}
+      - {title: "Tous les temps : mélange", pools: [g1, g2, g3_courants, g3_etendus, g3_difficiles], tenses: [present, imparfait, futur, conditionnel, passe_compose, plus_que_parfait, subjonctif], gram: "Accords combinés", hom: "Révision"}
+      - {title: "Bilan de S3", pools: [g1, g2, aux, g3_courants, g3_etendus, g3_difficiles, g1_spell], tenses: [present, imparfait, futur, conditionnel, passe_compose, plus_que_parfait, subjonctif], gram: "Mélange", hom: "Mélange"}
+  S4:
+    description: Secondaire 4
+    ts: {conj: [3, 6], other: [4, 7], dictee: [10, 15]}
+    blocks:
+      - {title: "Tous les temps : 3e groupe", pools: [g3_courants, g3_etendus], tenses: [present, imparfait, futur, conditionnel], gram: "Le participe passé des pronominaux difficiles", hom: "Révision de S3"}
+      - {title: "Temps composés : 3e groupe", pools: [g3_etendus, g3_difficiles, etre_verbs], tenses: [passe_compose, plus_que_parfait], gram: "Les nombres (vingt, cent, mille)", hom: "quoique / quoi que"}
+      - {title: "Subjonctif présent : 3e groupe", pools: [g3_etendus, g3_difficiles], tenses: [subjonctif], gram: "Les mots composés", hom: "parce que / par ce que"}
+      - {title: "Concordance des temps", pools: [g1, g2, g3_etendus], tenses: [imparfait, conditionnel, plus_que_parfait], gram: "La concordance des temps", hom: "quand / quant / qu'en"}
+      - {title: "Verbes difficiles : présent, futur, conditionnel", pools: [g3_difficiles, g1_spell], tenses: [present, futur, conditionnel], gram: "Les accords : révision", hom: "sans / s'en / c'en"}
+      - {title: "Verbes difficiles : temps composés", pools: [g3_difficiles, etre_verbs], tenses: [passe_compose, plus_que_parfait], gram: "L'accord du participe passé : cas difficiles", hom: "plutôt / plus tôt"}
+      - {title: "Tous les temps : verbes en -cer, -ger, -yer, -eler, -eter", pools: [g1_spell], tenses: [present, imparfait, futur, conditionnel, passe_compose, subjonctif], gram: "Les accords complexes", hom: "tout / tous"}
+      - {title: "Subjonctif ou indicatif ?", pools: [g1, g2, g3_courants, g3_etendus], tenses: [subjonctif, present], gram: "Le mode du verbe", hom: "Infinitif ou participe passé"}
+      - {title: "Tous les temps : mélange", pools: [g1, g2, g3_courants, g3_etendus, g3_difficiles], tenses: [present, imparfait, futur, conditionnel, passe_compose, plus_que_parfait, subjonctif], gram: "Accords combinés", hom: "Révision"}
+      - {title: "Bilan de S4", pools: [g1, g2, aux, g3_courants, g3_etendus, g3_difficiles, g1_spell], tenses: [present, imparfait, futur, conditionnel, passe_compose, plus_que_parfait, subjonctif], gram: "Mélange", hom: "Mélange"}
+  S5:
+    description: Secondaire 5
+    ts: {conj: [3, 5], other: [4, 7], dictee: [10, 15]}
+    blocks:
+      - {title: "Tous les temps : révision du 3e groupe", pools: [g3_courants, g3_etendus, g3_difficiles], tenses: [present, imparfait, futur, conditionnel, subjonctif], gram: "Les accords complexes", hom: "Révision de S4"}
+      - {title: "Subjonctif ou indicatif : verbes d'opinion", pools: [g1, g2, g3_courants], tenses: [subjonctif, present], gram: "Le mode après les verbes d'opinion", hom: "quoique / quoi que"}
+      - {title: "Subjonctif et conjonctions", pools: [g3_courants, g3_etendus], tenses: [subjonctif, present], gram: "Le mode après les conjonctions", hom: "parce que / par ce que"}
+      - {title: "Temps composés : tous les verbes", pools: [g3_etendus, g3_difficiles, etre_verbs, g1_spell], tenses: [passe_compose, plus_que_parfait], gram: "Le participe passé des verbes impersonnels", hom: "quand / quant / qu'en"}
+      - {title: "Conditionnel et hypothèses", pools: [g3_courants, g3_etendus], tenses: [conditionnel, imparfait, plus_que_parfait], gram: "Les accords dans la phrase complexe", hom: "sans / s'en / c'en"}
+      - {title: "Verbes difficiles : tous les temps", pools: [g3_difficiles, g1_spell], tenses: [present, imparfait, futur, conditionnel, passe_compose, subjonctif], gram: "Les accords : cas difficiles", hom: "Les homophones rares"}
+      - {title: "Concordance des temps", pools: [g1, g2, g3_etendus], tenses: [imparfait, conditionnel, plus_que_parfait, subjonctif], gram: "La concordance des temps", hom: "Infinitif ou participe passé"}
+      - {title: "Maîtrise : 3e groupe, tous les temps", pools: [g3_courants, g3_etendus, g3_difficiles], tenses: [present, imparfait, futur, conditionnel, passe_compose, plus_que_parfait, subjonctif], gram: "Les accords complexes", hom: "Révision"}
+      - {title: "Tous les temps : mélange", pools: [g1, g2, g3_courants, g3_etendus, g3_difficiles, g1_spell], tenses: [present, imparfait, futur, conditionnel, passe_compose, plus_que_parfait, subjonctif], gram: "Accords combinés", hom: "Révision"}
+      - {title: "Bilan de S5 : maîtrise", pools: [g1, g2, aux, g3_courants, g3_etendus, g3_difficiles, g1_spell], tenses: [present, imparfait, futur, conditionnel, passe_compose, plus_que_parfait, subjonctif], gram: "Mélange", hom: "Mélange"}

@@ -1,0 +1,417 @@
+import os
+import sys
+import tempfile
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+
+
+@pytest.fixture()
+def env():
+    os.environ["MATH_AUTO_GRADE"] = "1"      # la correction auto est désactivée par défaut en production
+    from core import auth, db
+    pg = os.environ.get("TEST_DATABASE_URL")     # facultatif : rejoue les tests sur PostgreSQL (voir docs/DEPLOIEMENT.md)
+    if pg:
+        os.environ.pop("MATH_APP_DB", None)
+        os.environ["DATABASE_URL"] = pg
+        db.init()
+        for t in reversed(db.TABLES):
+            db.run(f"DELETE FROM {t}")
+        db.reset_sequences()
+    else:
+        os.environ.pop("DATABASE_URL", None)
+        os.environ["MATH_APP_DB"] = os.path.join(tempfile.mkdtemp(), "t.db")
+    db.init()
+    uid = auth.create_user("eleve", "secret1", "Eleve", level="E", start_sheet=1)
+    from core import service
+    return uid, service
+
+
+def test_redo_loop_until_clean(env):
+    uid, service = env
+    u = service.user(uid)
+    service.submit_main(u, "E", 1, 300, {"a": [], "b": []})
+    assert service.user(uid)["next_sheet"] == 2
+    a = service.pending_grading()[0]
+    service.grade(a["id"], {"a": [2, 5], "b": []})
+    redos = service.pending_redos(uid)
+    assert len(redos) == 1 and redos[0]["score"] == 70
+    service.submit_redo(service.user(uid), redos[0], 60, {})
+    assert service.pending_redos(uid) == []                 # en attente de validation
+    r = service.pending_grading()[0]
+    assert r["kind"] == "redo"
+    service.grade(r["id"], {"a": [5], "b": []})             # encore une erreur
+    assert len(service.pending_redos(uid)) == 1
+    service.submit_redo(service.user(uid), service.pending_redos(uid)[0], 40, {})
+    service.grade(service.pending_grading()[0]["id"], {"a": [], "b": []})
+    assert service.pending_redos(uid) == []                 # corrigé : on peut poursuivre
+
+
+def test_slow_two_days_goes_back(env):
+    uid, service = env
+    from core import db
+    db.run("UPDATE users SET next_sheet=30, slow_days=1 WHERE id=?", uid)
+    u = service.user(uid)
+    target = service.daily_target_for("E", 30)
+    for i in range(target):
+        msg = service.submit_main(service.user(uid), "E", 30 + i, 1200, {})   # 20 min/feuille
+    assert "retour" in msg
+    assert service.user(uid)["next_sheet"] == 30 + target - 10
+
+
+@pytest.mark.parametrize("view", ["home", "journal", "calendar_view", "dashboard"])
+def test_student_views_render(env, view):
+    from streamlit.testing.v1 import AppTest
+    uid, service = env
+    service.submit_main(service.user(uid), "E", 1, 300, {})
+    service.grade(service.pending_grading()[0]["id"], {"a": [1], "b": []})
+    at = AppTest.from_file(str(ROOT / "app" / "views" / f"{view}.py"), default_timeout=30)
+    at.session_state["uid"] = uid
+    at.session_state["role"] = "student"
+    at.run()
+    assert not at.exception, [e.value for e in at.exception]
+
+
+def test_auto_correct_flow(env, monkeypatch):
+    """Copie propre -> note automatique ; copie avec une erreur -> note + reprise ; incertain -> file admin."""
+    import json
+    import random
+    from ocr import selftest as test_ocr
+    uid, service = env
+    from subjects.math.sheets.builder import build_sheet
+    att, sheet = test_ocr.fake_attempt("E", 1, {("a", 2): "9"})
+    u = service.user(uid)
+    service.submit_main(u, "E", 1, 300, json.loads(att["strokes"]))
+    a = service.pending_grading()
+    done = service.history(uid)[0]
+    assert done["auto"]
+    # soit corrigée d'office, soit en attente avec proposition ; dans les deux cas le n° 2 est signalé
+    prop = json.loads(done["auto"])
+    flagged = prop["wrong"].get("a", []) + prop["unsure"].get("a", [])
+    assert 2 in flagged
+    if done["status"] == "graded":
+        assert done["needs_redo"] == 1 and json.loads(done["wrong"])["a"].count(2) == 1
+
+
+def test_selftest_and_inspect(env):
+    from ocr import check, selftest
+    res = selftest.run("E", 1, 3)
+    assert res["false_accept"] == 0 and res["ok_count"] >= 0.8 * res["total"], res
+    att, _ = selftest.fake_attempt("E", 1, {("a", 2): "9"})
+    att.update(status="pending", wrong="{}")
+    lines = check.inspect_attempt(att)
+    assert len(lines) == 20 and all("svg" in x and "read" in x for x in lines)
+
+
+@pytest.mark.parametrize("view", ["answer_key", "ocr_check"])
+def test_admin_tools_render(env, view):
+    import json
+    from streamlit.testing.v1 import AppTest
+    from ocr import selftest
+    uid, service = env
+    att, _ = selftest.fake_attempt("E", 1, {("a", 2): "9"})
+    service.submit_main(service.user(uid), "E", 1, 300, json.loads(att["strokes"]))
+    at = AppTest.from_file(str(ROOT / "app" / "views" / f"{view}.py"), default_timeout=60)
+    at.session_state["uid"] = uid
+    at.session_state["role"] = "admin"
+    at.run()
+    assert not at.exception, [e.value for e in at.exception]
+
+
+def test_regrade_and_box_only_reading(env):
+    """Décision corrigée à la main ; l'encre hors encadré de réponse n'est jamais lue."""
+    import json
+    from ocr import selftest
+    uid, service = env
+    att, _ = selftest.fake_attempt("E", 1, {("a", 2): "9"})
+    service.submit_main(service.user(uid), "E", 1, 300, json.loads(att["strokes"]))
+    a = service.history(uid)[0]
+    prop = json.loads(a["auto"])
+    flagged = set(prop["wrong"].get("a", []) + prop["unsure"].get("a", []))
+    assert 2 in flagged and len(flagged) <= 3          # les chiffres de démarche hors encadré ne comptent pas
+    service.regrade(a["id"], {"a": [2, 5]})
+    b = service.history(uid)[0]
+    assert b["status"] == "graded" and json.loads(b["wrong"]) == {"a": [2, 5]} and b["score"] == 70 and b["needs_redo"] == 1
+    service.regrade(a["id"], {})                       # finalement tout est juste
+    c = service.history(uid)[0]
+    assert c["score"] == 100 and c["needs_redo"] == 0
+
+
+def test_extra_session_same_day(env):
+    """Objectif du jour atteint : on peut refaire une séance ; le temps du jour n'est jugé qu'une seule fois."""
+    uid, service = env
+    from core import db
+    u = service.user(uid)
+    target = service.daily_target(u)
+    for i in range(target):
+        service.submit_main(service.user(uid), "E", 1 + i, 120, {})
+    assert service.sheets_done_today(service.user(uid)) == target
+    days_after = service.user(uid)["slow_days"]
+    assert service.upcoming_label(service.user(uid)) == ""          # plus rien « d'obligatoire »
+    assert service.upcoming_label(service.user(uid), extra=True)    # mais une autre séance est proposée
+    service.submit_main(service.user(uid), "E", 1 + target, 1200, {})   # feuille lente en séance de plus
+    assert service.user(uid)["slow_days"] == days_after              # pas rejugé
+
+
+def test_triangle_for_unreduced_answers(env):
+    """4/6 ou 10/3 : bonne valeur mais pas la bonne forme -> △ ; ils sont à refaire et comptent dans la note."""
+    from fractions import Fraction
+    from subjects.math.answer_checker import answer_status
+    assert answer_status("4/6", Fraction(2, 3)) == "unreduced"
+    assert answer_status("2/3", Fraction(2, 3)) == "ok"
+    assert answer_status("10/3", Fraction(10, 3), True, "3 1/3") == "unreduced"
+    assert answer_status("3 1/3", Fraction(10, 3), True, "3 1/3") == "ok"
+    assert answer_status("6/3", Fraction(2), True, "2") == "unreduced"
+    assert answer_status("-10/3", Fraction(-10, 3), True, "-3 1/3") == "unreduced"
+    assert answer_status("3/5", Fraction(2, 3), True, "2/3") == "wrong"
+    uid, service = env
+    service.submit_main(service.user(uid), "E", 1, 300, {"a": [], "b": []})
+    a = service.pending_grading()[0]
+    service.grade(a["id"], {"a": [2], "b": []}, tri={"a": [3, 2], "b": []})   # 2 déjà faux : pas de △ en double
+    r = service.pending_redos(uid)[0]
+    assert r["score"] == 70 and service.merge_marks(__import__("json").loads(r["wrong"]),
+                                                   __import__("json").loads(r["tri"])) == {"a": [2, 3]}
+    service.submit_redo(service.user(uid), r, 60, {})
+    redo = service.pending_grading()[0]
+    assert __import__("json").loads(redo["only"]) == {"a": [2, 3]}
+    rows = service.last_corrections(uid)[0]["rows"]
+    assert [(x["no"], x["mark"]) for x in rows] == [("a2", "×"), ("a3", "△")]
+
+
+def test_mixed_number_with_short_wavy_bar():
+    """« 2 1/9 » (barre de fraction courte et ondulée) ne doit pas être lu « 21 »."""
+    import json
+    from ocr.segment import recognize
+    ink = json.loads((Path(__file__).parent / "fixtures" / "mixed_2_1_9.json").read_text())
+    assert recognize(ink).text == "2 1/9"
+
+
+def test_home_offers_correction_button_before_start(env):
+    from streamlit.testing.v1 import AppTest
+    uid, service = env
+    service.submit_main(service.user(uid), "E", 1, 300, {})
+    service.grade(service.pending_grading()[0]["id"], {"a": [1], "b": []}, tri={"a": [3], "b": []})
+    at = AppTest.from_file(str(ROOT / "app" / "views" / "home.py"), default_timeout=30)
+    at.session_state["uid"] = uid
+    at.session_state["role"] = "student"
+    at.run()
+    assert not at.exception, [e.value for e in at.exception]
+    labels = [b.label for b in at.button]
+    assert "Corriger" in labels[0] and "2 numéros" in labels[0]       # le bouton de correction est au-dessus
+    start = next(b for b in at.button if "Commencer" in b.label)
+    assert start.disabled                                              # on corrige d'abord
+    assert any("dernière correction" in e.label for e in at.expander)
+
+
+@pytest.mark.parametrize("role", ["student", "admin"])
+def test_journal_link_and_review_of_graded_attempts(env, role):
+    from streamlit.testing.v1 import AppTest
+    uid, service = env
+    service.submit_main(service.user(uid), "E", 1, 300, {})
+    service.grade(service.pending_grading()[0]["id"], {"a": [1], "b": []}, tri={"a": [3], "b": []})
+    for view in (["review"] if role == "admin" else ["journal"]):
+        at = AppTest.from_file(str(ROOT / "app" / "views" / f"{view}.py"), default_timeout=30)
+        at.session_state["uid"] = uid
+        at.session_state["role"] = role
+        at.run()
+        assert not at.exception, (view, [e.value for e in at.exception])
+        if view == "journal":                                  # un lien par feuille : ouvre la feuille complétée
+            assert "?open=" in at.markdown[-2].value or any("?open=" in m.value for m in at.markdown)
+            at.query_params["open"] = str(service.history(uid)[0]["id"])
+            at.run()
+            assert not at.exception, [e.value for e in at.exception]
+            assert any("Retour" in b.label for b in at.button)
+        if view == "review":                                   # étude déjà notée : consultable en décochant la case
+            at.checkbox[0].set_value(False).run()
+            assert not at.exception and any("1 ×" in o for o in at.selectbox[0].options)
+
+
+def test_score_chain_across_redos(env):
+    uid, service = env
+    service.submit_main(service.user(uid), "E", 1, 300, {})
+    a = service.pending_grading()[0]
+    assert service.score_chain(a["id"]) == []                       # pas encore noté
+    service.grade(a["id"], {"a": [1, 2], "b": []})                  # 2 erreurs -> 70
+    assert service.score_chain(a["id"]) == [70]
+    service.submit_redo(service.user(uid), service.pending_redos(uid)[0], 60, {})
+    r = service.pending_grading()[0]
+    assert service.score_chain(r["id"]) == [70]                     # la reprise n'est pas encore notée
+    service.grade(r["id"], {"a": [2], "b": []})
+    assert service.score_chain(r["id"]) == [70, 80]
+    service.submit_redo(service.user(uid), service.pending_redos(uid)[0], 40, {})
+    r2 = service.pending_grading()[0]
+    service.grade(r2["id"], {"a": [], "b": []})
+    assert service.score_chain(r2["id"]) == [70, 80, 100]
+
+
+def test_streak_and_progress(env):
+    from datetime import date, timedelta
+    from core import db
+    uid, service = env
+    assert service.streak(uid) == {"days": 0, "today": False, "best": 0}
+    today = date.today()
+    for k in (0, 1, 2, 5):                                          # aujourd'hui, hier, avant-hier, puis un trou
+        db.run("INSERT INTO attempts(user_id,level,sheet,kind,day,seconds,strokes,created_at) VALUES(?,?,?,?,?,?,?,?)",
+               uid, "E", 1, "main", (today - timedelta(days=k)).isoformat(), 60, "{}", db.now())
+    st3 = service.streak(uid)
+    assert st3["days"] == 3 and st3["today"] and st3["best"] == 3
+    # pas encore étudié aujourd'hui : la série d'hier reste vivante
+    assert service.streak(uid, (today + timedelta(days=1)).isoformat())["days"] == 3
+    assert service.streak(uid, (today + timedelta(days=2)).isoformat())["days"] == 0
+    assert service.level_progress(service.user(uid))["total"] == 200
+
+
+def test_home_has_ring_and_flame(env):
+    from streamlit.testing.v1 import AppTest
+    from app.components.home_widgets import flame_html, ring_html, tier
+    assert tier(1)[0] == 1 and tier(10)[0] == 3 and tier(40)[0] == 5 and tier(40)[1] > tier(1)[1]
+    assert "90" in ring_html("G", 90) and "sur 200" in ring_html("G", 90)
+    assert "jours d'affilée" in flame_html(5, True)
+    uid, _ = env
+    at = AppTest.from_file(str(ROOT / "app" / "views" / "home.py"), default_timeout=30)
+    at.session_state["uid"] = uid
+    at.session_state["role"] = "student"
+    at.run()
+    assert not at.exception, [e.value for e in at.exception]
+
+
+def test_red_pen_marks_are_stored_and_shown(env):
+    """Correction manuscrite de l'admin (crayon rouge) : enregistrée avec la note, relue en validation, au journal et en reprise."""
+    import json
+    from core import db
+    from streamlit.testing.v1 import AppTest
+    uid, service = env
+    service.submit_main(service.user(uid), "E", 1, 300, {"a": [], "b": []})
+    a = service.pending_grading()[0]
+    ink = {"a": [[[100, 200, 0, .5], [180, 205, 1, .5], [260, 198, 2, .5]]], "b": [], "_zones": {"a": {"2": [60, 150, 600, 80]}, "b": {}}}
+    service.grade(a["id"], {"a": [2], "b": []}, marks_ink=ink)
+    row = db.q1("SELECT * FROM attempts WHERE id=?", a["id"])
+    assert json.loads(row["marks_ink"])["a"][0][1] == [180, 205, 1, .5]
+    service.regrade(a["id"], {"a": [2], "b": []})              # re-validation sans traits : les traits restent
+    assert db.q1("SELECT marks_ink FROM attempts WHERE id=?", a["id"])["marks_ink"]
+    service.regrade(a["id"], {"a": [2], "b": []}, marks_ink={"a": [], "b": []})   # traits tous effacés : vidés
+    assert db.q1("SELECT marks_ink FROM attempts WHERE id=?", a["id"])["marks_ink"] is None
+    service.regrade(a["id"], {"a": [2], "b": []}, marks_ink=ink)
+    for view in ("journal", "study", "review"):                 # les pages se rendent avec les traits
+        at = AppTest.from_file(str(ROOT / "app" / "views" / f"{view}.py"), default_timeout=60)
+        at.session_state["uid"] = uid
+        at.session_state["role"] = "admin" if view == "review" else "student"
+        at.session_state["redo_mode"] = True
+        at.run()
+        assert not at.exception, (view, at.exception)
+
+
+def test_encouragement_changes_daily_with_30_variants():
+    from datetime import date, timedelta
+    from app.components.home_widgets import ENCOURAGEMENTS, encouragement
+    assert len(set(ENCOURAGEMENTS)) >= 30
+    d = date(2026, 12, 1)
+    assert encouragement(d) == encouragement(d)                                   # stable toute la journée
+    week = [encouragement(d + timedelta(days=i)) for i in range(7)]
+    assert len(set(week)) == 7                                                    # change d'un jour à l'autre
+    assert encouragement(d + timedelta(days=len(ENCOURAGEMENTS))) == encouragement(d)
+
+
+# ---------------------------- module de français : matières séparées ----------------------------
+def test_french_progress_is_separate_from_math(env):
+    from core import db
+    uid, service = env
+    db.run("UPDATE users SET subjects='math,french' WHERE id=?", uid)
+    assert service.user_subjects(uid) == ["math", "french"]
+    fu = service.user(uid, "french")
+    assert (fu["level"], fu["next_sheet"], fu["subject"]) == ("P5", 1, "french")
+    service.submit_main(fu, "P5", 1, 300, {"a": [], "b": []})
+    assert service.user(uid, "french")["next_sheet"] == 2
+    assert service.user(uid)["next_sheet"] == 1 and service.user(uid)["level"] == "E"        # maths inchangées
+    assert len(service.history(uid, "french")) == 1 and service.history(uid, "math") == []
+    assert service.sheets_done_today(service.user(uid, "math")) == 0
+    a = service.pending_grading()[0]
+    assert a["subject"] == "french"
+    service.grade(a["id"], {"a": [3], "b": []})
+    assert len(service.pending_redos(uid, "french")) == 1 and service.pending_redos(uid, "math") == []
+    service.submit_redo(service.user(uid, "french"), service.pending_redos(uid, "french")[0], 60, {})
+    assert db.q1("SELECT subject FROM attempts WHERE kind='redo'")["subject"] == "french"
+    assert service.level_progress(service.user(uid, "french")) == {"level": "P5", "done": 1, "total": 100}
+    assert service.submitted_label(uid, "french") != ""
+
+
+def test_french_level_rollover_and_go_back(env):
+    from core import db
+    uid, service = env
+    service.set_progress(uid, "french", level="P6", next_sheet=30, slow_days=1)
+    target = service.daily_target_for("P6", 30, "french")
+    for i in range(target):
+        msg = service.submit_main(service.user(uid, "french"), "P6", 30 + i, 3000, {})        # 50 min/feuille : très lent
+    assert "retour" in msg
+    assert service.user(uid, "french")["next_sheet"] == 30 + target - 10
+    service.set_progress(uid, "french", level="P5", next_sheet=100)
+    service.submit_main(service.user(uid, "french"), "P5", 100, 60, {})
+    fu = service.user(uid, "french")
+    assert (fu["level"], fu["next_sheet"]) == ("P6", 1)
+
+
+@pytest.mark.parametrize("view,role", [("home", "student"), ("study", "student"), ("journal", "student"),
+                                       ("dashboard", "student"), ("review", "admin"), ("admin", "admin"),
+                                       ("answer_key", "admin"), ("dashboard", "admin"), ("calendar_view", "student")])
+def test_views_render_with_french(env, view, role):
+    from core import db
+    from streamlit.testing.v1 import AppTest
+    uid, service = env
+    db.run("UPDATE users SET subjects='math,french' WHERE id=?", uid)
+    service.submit_main(service.user(uid, "french"), "P5", 1, 300, {"a": [], "b": []})
+    service.grade(service.pending_grading()[0]["id"], {"a": [1], "b": []})
+    service.submit_main(service.user(uid, "french"), "P5", 2, 300, {"a": [], "b": []})
+    at = AppTest.from_file(str(ROOT / "app" / "views" / f"{view}.py"), default_timeout=90)
+    at.session_state["uid"] = uid
+    at.session_state["role"] = role
+    at.session_state["subject"] = "french"
+    at.session_state["redo_mode"] = True
+    at.run()
+    assert not at.exception, (view, at.exception)
+
+
+def test_admin_assigns_subjects(env):
+    from core import db
+    uid, service = env
+    from streamlit.testing.v1 import AppTest
+    admin = __import__("core.auth", fromlist=["auth"]).create_user("boss", "secret1", "Boss", role="admin")
+    at = AppTest.from_file(str(ROOT / "app" / "views" / "admin.py"), default_timeout=60)
+    at.session_state["uid"], at.session_state["role"] = admin, "admin"
+    at.run()
+    assert not at.exception
+    ms = [m for m in at.multiselect if m.label == "Matières assignées"]
+    assert ms and ms[0].value == ["math"]
+    ms[0].set_value(["math", "french"]).run()
+    [b for b in at.button if b.label == "Enregistrer"][0].click().run()
+    assert service.user_subjects(uid) == ["math", "french"]
+
+
+def test_french_ocr_check_review_and_learning(env, tmp_path, monkeypatch):
+    """Écriture de lettres : Contrôle OCR et Validation lisent une feuille de français ; les lectures validées sont apprises."""
+    import json
+    from core import db
+    from ocr import letter_fake as lf, letters
+    if not lf.available():
+        pytest.skip("glyphes MathWriting absents")
+    from streamlit.testing.v1 import AppTest
+    monkeypatch.setattr(letters, "USER_LETTERS", tmp_path / "letters.jsonl")
+    uid, service = env
+    db.run("UPDATE users SET subjects='math,french' WHERE id=?", uid)
+    att, sheet = lf.fake_attempt_french("P5", 1, {("a", 2): "marchon"}, attempt_id=1)
+    service.submit_main(service.user(uid, "french"), "P5", 1, 300, json.loads(att["strokes"]))
+    a = service.pending_grading()[0]
+    for view, role in (("ocr_check", "admin"), ("review", "admin")):
+        at = AppTest.from_file(str(ROOT / "app" / "views" / f"{view}.py"), default_timeout=120)
+        at.session_state["uid"], at.session_state["role"] = uid, role
+        at.run()
+        assert not at.exception, (view, at.exception)
+    service.grade(a["id"], {"a": [2], "b": []})                       # l'admin note : l'exercice 2 est faux
+    row = db.q1("SELECT * FROM attempts WHERE id=?", a["id"])
+    truth = json.loads(row["auto"]).get("truth", {})
+    assert "2" not in truth.get("a", {})                              # la faute n'est jamais « validée » automatiquement
+    n = service.validate_readings(a["id"], {"a": {"2": "marchons"}})
+    assert n >= 0
+    assert json.loads(db.q1("SELECT auto FROM attempts WHERE id=?", a["id"])["auto"])["truth"]["a"]["2"] == "marchons"

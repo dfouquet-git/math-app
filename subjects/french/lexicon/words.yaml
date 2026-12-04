@@ -1,0 +1,113 @@
+# Noms, adjectifs et prénoms pour les exercices de grammaire (accords).
+# Noms : w = singulier, g = genre (m / f), pl = pluriel si irrégulier ou à noter ; v: true = commence par une voyelle ou un h muet.
+nouns:
+  # masculins
+  - {w: chat, g: m}
+  - {w: chien, g: m}
+  - {w: livre, g: m}
+  - {w: cahier, g: m}
+  - {w: crayon, g: m}
+  - {w: garçon, g: m}
+  - {w: jardin, g: m}
+  - {w: voisin, g: m}
+  - {w: nuage, g: m}
+  - {w: ballon, g: m}
+  - {w: vélo, g: m}
+  - {w: sac, g: m}
+  - {w: jouet, g: m}
+  - {w: arbre, g: m, v: true}
+  - {w: ami, g: m, v: true}
+  - {w: oiseau, g: m, v: true, pl: oiseaux}
+  - {w: animal, g: m, v: true, pl: animaux}
+  - {w: hôpital, g: m, v: true, pl: hôpitaux}
+  - {w: cheval, g: m, pl: chevaux}
+  - {w: journal, g: m, pl: journaux}
+  - {w: bijou, g: m, pl: bijoux}
+  - {w: tableau, g: m, pl: tableaux}
+  - {w: gâteau, g: m, pl: gâteaux}
+  - {w: château, g: m, pl: châteaux}
+  - {w: chapeau, g: m, pl: chapeaux}
+  - {w: bateau, g: m, pl: bateaux}
+  - {w: cadeau, g: m, pl: cadeaux}
+  - {w: couteau, g: m, pl: couteaux}
+  - {w: travail, g: m, pl: travaux}
+  - {w: feu, g: m, pl: feux}
+  - {w: neveu, g: m, pl: neveux}
+  - {w: genou, g: m, pl: genoux}
+  - {w: cheveu, g: m, pl: cheveux}
+  - {w: repas, g: m, pl: repas}
+  - {w: tapis, g: m, pl: tapis}
+  - {w: nez, g: m, pl: nez}
+  - {w: bras, g: m, pl: bras}
+  # féminins
+  - {w: maison, g: f}
+  - {w: fleur, g: f}
+  - {w: voiture, g: f}
+  - {w: table, g: f}
+  - {w: fenêtre, g: f}
+  - {w: porte, g: f}
+  - {w: robe, g: f}
+  - {w: pomme, g: f}
+  - {w: lettre, g: f}
+  - {w: voisine, g: f}
+  - {w: fille, g: f}
+  - {w: chanson, g: f}
+  - {w: rivière, g: f}
+  - {w: boîte, g: f}
+  - {w: montagne, g: f}
+  - {w: chaise, g: f}
+  - {w: tarte, g: f}
+  - {w: clé, g: f}
+  - {w: bague, g: f}
+  - {w: école, g: f, v: true}
+  - {w: amie, g: f, v: true}
+  - {w: histoire, g: f, v: true}
+  - {w: souris, g: f, pl: souris}
+
+# Adjectifs : formes masculin / féminin singulier, masculin / féminin pluriel. pre: true = se place avant le nom.
+adjectives:
+  - {m: grand, f: grande, mp: grands, fp: grandes, pre: true}
+  - {m: petit, f: petite, mp: petits, fp: petites, pre: true}
+  - {m: joli, f: jolie, mp: jolis, fp: jolies, pre: true}
+  - {m: bon, f: bonne, mp: bons, fp: bonnes, pre: true}
+  - {m: gentil, f: gentille, mp: gentils, fp: gentilles}
+  - {m: content, f: contente, mp: contents, fp: contentes}
+  - {m: fatigué, f: fatiguée, mp: fatigués, fp: fatiguées}
+  - {m: heureux, f: heureuse, mp: heureux, fp: heureuses}
+  - {m: curieux, f: curieuse, mp: curieux, fp: curieuses}
+  - {m: sérieux, f: sérieuse, mp: sérieux, fp: sérieuses}
+  - {m: courageux, f: courageuse, mp: courageux, fp: courageuses}
+  - {m: long, f: longue, mp: longs, fp: longues}
+  - {m: frais, f: fraîche, mp: frais, fp: fraîches}
+  - {m: blanc, f: blanche, mp: blancs, fp: blanches}
+  - {m: vert, f: verte, mp: verts, fp: vertes}
+  - {m: noir, f: noire, mp: noirs, fp: noires}
+  - {m: doux, f: douce, mp: doux, fp: douces}
+  - {m: sportif, f: sportive, mp: sportifs, fp: sportives}
+  - {m: naïf, f: naïve, mp: naïfs, fp: naïves}
+  - {m: muet, f: muette, mp: muets, fp: muettes}
+  - {m: rouge, f: rouge, mp: rouges, fp: rouges}
+  - {m: jaune, f: jaune, mp: jaunes, fp: jaunes}
+  - {m: joyeux, f: joyeuse, mp: joyeux, fp: joyeuses}
+  - {m: nouveau, f: nouvelle, mp: nouveaux, fp: nouvelles, pre: true, no_vowel: true}
+  - {m: beau, f: belle, mp: beaux, fp: belles, pre: true, no_vowel: true}
+
+# Prénoms (genre du sujet)
+names:
+  m: [Samuel, Nicolas, Thomas, Louis, Félix, Hugo, Simon, Jules]
+  f: [Léa, Sofia, Emma, Chloé, Jade, Zoé, Rose, Nina]
+
+# Noms de personnes pour les verbes conjugués avec être et les sujets (genre, pluriel)
+people:
+  - {s: "le garçon", p: "les garçons", g: m}
+  - {s: "la fille", p: "les filles", g: f}
+  - {s: "mon frère", p: "mes frères", g: m}
+  - {s: "ma sœur", p: "mes sœurs", g: f}
+  - {s: "le voisin", p: "les voisins", g: m}
+  - {s: "la voisine", p: "les voisines", g: f}
+  - {s: "mon cousin", p: "mes cousins", g: m}
+  - {s: "ma cousine", p: "mes cousines", g: f}
+  - {s: "le facteur", p: "les facteurs", g: m}
+  - {s: "la factrice", p: "les factrices", g: f}
+  - {s: "mon ami", p: "mes amis", g: m}
+  - {s: "mon amie", p: "mes amies", g: f}

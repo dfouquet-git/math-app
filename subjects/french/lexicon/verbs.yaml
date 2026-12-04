@@ -1,0 +1,342 @@
+# Lexique de verbes du module de français (conjugaison).
+#
+# Verbes réguliers : g = 1 (-er) ou g = 2 (-ir / -issons), avec éventuellement `spell` (particularité d'orthographe).
+# Verbes du 3e groupe et irréguliers : formes écrites ici, vérifiées par tests/fixtures/conjugation_golden.json.
+#   pres  : présent, 6 personnes (je, tu, il, nous, vous, ils)
+#   imp   : radical de l'imparfait (+ ais, ais, ait, ions, iez, aient)
+#   fut   : radical du futur et du conditionnel (+ ai, as, a, ons, ez, ont / + ais, ais, ait, ions, iez, aient)
+#   subj  : radical du subjonctif présent (un seul), ou [fort, faible] (fort : je, tu, il, ils ; faible : nous, vous),
+#           ou une liste de 6 formes complètes (être, avoir, aller, faire...)
+#   pp    : participe passé ; aux : avoir (défaut) ou être
+# Particularités du 1er groupe (`spell`) : cer, ger, yer (y -> i devant e muet), e_grave (acheter), e_acute (préférer),
+#   ll (appeler), tt (jeter).  `fut` peut aussi être donné pour un verbe du 1er groupe (envoyer -> enverr).
+
+verbs:
+  # ---------- 1er groupe ----------
+  chanter: {g: 1}
+  jouer: {g: 1}
+  parler: {g: 1}
+  aimer: {g: 1}
+  manger: {g: 1, spell: ger}
+  marcher: {g: 1}
+  regarder: {g: 1}
+  danser: {g: 1}
+  travailler: {g: 1}
+  donner: {g: 1}
+  trouver: {g: 1}
+  porter: {g: 1}
+  écouter: {g: 1}
+  penser: {g: 1}
+  demander: {g: 1}
+  laver: {g: 1}
+  dessiner: {g: 1}
+  habiter: {g: 1}
+  arriver: {g: 1, aux: être}
+  entrer: {g: 1, aux: être}
+  rester: {g: 1, aux: être}
+  tomber: {g: 1, aux: être}
+  monter: {g: 1, aux: être}
+  rentrer: {g: 1, aux: être}
+  commencer: {g: 1, spell: cer}
+  lancer: {g: 1, spell: cer}
+  placer: {g: 1, spell: cer}
+  voyager: {g: 1, spell: ger}
+  ranger: {g: 1, spell: ger}
+  partager: {g: 1, spell: ger}
+  nager: {g: 1, spell: ger}
+  payer: {g: 1, spell: yer}
+  nettoyer: {g: 1, spell: yer}
+  essayer: {g: 1, spell: yer}
+  employer: {g: 1, spell: yer}
+  envoyer: {g: 1, spell: yer, fut: enverr}
+  acheter: {g: 1, spell: e_grave}
+  lever: {g: 1, spell: e_grave}
+  promener: {g: 1, spell: e_grave}
+  préférer: {g: 1, spell: e_acute}
+  espérer: {g: 1, spell: e_acute}
+  répéter: {g: 1, spell: e_acute}
+  appeler: {g: 1, spell: ll}
+  jeter: {g: 1, spell: tt}
+
+  # ---------- 2e groupe ----------
+  finir: {g: 2}
+  choisir: {g: 2}
+  grandir: {g: 2}
+  réussir: {g: 2}
+  remplir: {g: 2}
+  réfléchir: {g: 2}
+  obéir: {g: 2}
+  agir: {g: 2}
+  grossir: {g: 2}
+  bâtir: {g: 2}
+  applaudir: {g: 2}
+  saisir: {g: 2}
+
+  # ---------- auxiliaires et très courants ----------
+  être:
+    pres: [suis, es, est, sommes, êtes, sont]
+    imp: ét
+    fut: ser
+    subj: [sois, sois, soit, soyons, soyez, soient]
+    pp: été
+  avoir:
+    pres: [ai, as, a, avons, avez, ont]
+    imp: av
+    fut: aur
+    subj: [aie, aies, ait, ayons, ayez, aient]
+    pp: eu
+  aller:
+    pres: [vais, vas, va, allons, allez, vont]
+    imp: all
+    fut: ir
+    subj: [aille, ailles, aille, allions, alliez, aillent]
+    pp: allé
+    aux: être
+  faire:
+    pres: [fais, fais, fait, faisons, faites, font]
+    imp: fais
+    fut: fer
+    subj: [fasse, fasses, fasse, fassions, fassiez, fassent]
+    pp: fait
+
+  # ---------- 3e groupe ----------
+  dire:
+    pres: [dis, dis, dit, disons, dites, disent]
+    imp: dis
+    fut: dir
+    subj: dis
+    pp: dit
+  prendre:
+    pres: [prends, prends, prend, prenons, prenez, prennent]
+    imp: pren
+    fut: prendr
+    subj: [prenn, pren]
+    pp: pris
+  apprendre:
+    pres: [apprends, apprends, apprend, apprenons, apprenez, apprennent]
+    imp: appren
+    fut: apprendr
+    subj: [apprenn, appren]
+    pp: appris
+  comprendre:
+    pres: [comprends, comprends, comprend, comprenons, comprenez, comprennent]
+    imp: compren
+    fut: comprendr
+    subj: [comprenn, compren]
+    pp: compris
+  venir:
+    pres: [viens, viens, vient, venons, venez, viennent]
+    imp: ven
+    fut: viendr
+    subj: [vienn, ven]
+    pp: venu
+    aux: être
+  devenir:
+    pres: [deviens, deviens, devient, devenons, devenez, deviennent]
+    imp: deven
+    fut: deviendr
+    subj: [devienn, deven]
+    pp: devenu
+    aux: être
+  tenir:
+    pres: [tiens, tiens, tient, tenons, tenez, tiennent]
+    imp: ten
+    fut: tiendr
+    subj: [tienn, ten]
+    pp: tenu
+  pouvoir:
+    pres: [peux, peux, peut, pouvons, pouvez, peuvent]
+    imp: pouv
+    fut: pourr
+    subj: puiss
+    pp: pu
+  vouloir:
+    pres: [veux, veux, veut, voulons, voulez, veulent]
+    imp: voul
+    fut: voudr
+    subj: [veuill, voul]
+    pp: voulu
+  voir:
+    pres: [vois, vois, voit, voyons, voyez, voient]
+    imp: voy
+    fut: verr
+    subj: [voi, voy]
+    pp: vu
+  savoir:
+    pres: [sais, sais, sait, savons, savez, savent]
+    imp: sav
+    fut: saur
+    subj: sach
+    pp: su
+  devoir:
+    pres: [dois, dois, doit, devons, devez, doivent]
+    imp: dev
+    fut: devr
+    subj: [doiv, dev]
+    pp: dû
+  recevoir:
+    pres: [reçois, reçois, reçoit, recevons, recevez, reçoivent]
+    imp: recev
+    fut: recevr
+    subj: [reçoiv, recev]
+    pp: reçu
+  mettre:
+    pres: [mets, mets, met, mettons, mettez, mettent]
+    imp: mett
+    fut: mettr
+    subj: mett
+    pp: mis
+  croire:
+    pres: [crois, crois, croit, croyons, croyez, croient]
+    imp: croy
+    fut: croir
+    subj: [croi, croy]
+    pp: cru
+  lire:
+    pres: [lis, lis, lit, lisons, lisez, lisent]
+    imp: lis
+    fut: lir
+    subj: lis
+    pp: lu
+  écrire:
+    pres: [écris, écris, écrit, écrivons, écrivez, écrivent]
+    imp: écriv
+    fut: écrir
+    subj: écriv
+    pp: écrit
+  boire:
+    pres: [bois, bois, boit, buvons, buvez, boivent]
+    imp: buv
+    fut: boir
+    subj: [boiv, buv]
+    pp: bu
+  connaître:
+    pres: [connais, connais, connaît, connaissons, connaissez, connaissent]
+    imp: connaiss
+    fut: connaîtr
+    subj: connaiss
+    pp: connu
+  vivre:
+    pres: [vis, vis, vit, vivons, vivez, vivent]
+    imp: viv
+    fut: vivr
+    subj: viv
+    pp: vécu
+  suivre:
+    pres: [suis, suis, suit, suivons, suivez, suivent]
+    imp: suiv
+    fut: suivr
+    subj: suiv
+    pp: suivi
+  partir:
+    pres: [pars, pars, part, partons, partez, partent]
+    imp: part
+    fut: partir
+    subj: part
+    pp: parti
+    aux: être
+  sortir:
+    pres: [sors, sors, sort, sortons, sortez, sortent]
+    imp: sort
+    fut: sortir
+    subj: sort
+    pp: sorti
+    aux: être
+  sentir:
+    pres: [sens, sens, sent, sentons, sentez, sentent]
+    imp: sent
+    fut: sentir
+    subj: sent
+    pp: senti
+  dormir:
+    pres: [dors, dors, dort, dormons, dormez, dorment]
+    imp: dorm
+    fut: dormir
+    subj: dorm
+    pp: dormi
+  courir:
+    pres: [cours, cours, court, courons, courez, courent]
+    imp: cour
+    fut: courr
+    subj: cour
+    pp: couru
+  ouvrir:
+    pres: [ouvre, ouvres, ouvre, ouvrons, ouvrez, ouvrent]
+    imp: ouvr
+    fut: ouvrir
+    subj: ouvr
+    pp: ouvert
+  offrir:
+    pres: [offre, offres, offre, offrons, offrez, offrent]
+    imp: offr
+    fut: offrir
+    subj: offr
+    pp: offert
+  découvrir:
+    pres: [découvre, découvres, découvre, découvrons, découvrez, découvrent]
+    imp: découvr
+    fut: découvrir
+    subj: découvr
+    pp: découvert
+  mourir:
+    pres: [meurs, meurs, meurt, mourons, mourez, meurent]
+    imp: mour
+    fut: mourr
+    subj: [meur, mour]
+    pp: mort
+    aux: être
+  rire:
+    pres: [ris, ris, rit, rions, riez, rient]
+    imp: ri
+    fut: rir
+    subj: ri
+    pp: ri
+  plaire:
+    pres: [plais, plais, plaît, plaisons, plaisez, plaisent]
+    imp: plais
+    fut: plair
+    subj: plais
+    pp: plu
+  conduire:
+    pres: [conduis, conduis, conduit, conduisons, conduisez, conduisent]
+    imp: conduis
+    fut: conduir
+    subj: conduis
+    pp: conduit
+  peindre:
+    pres: [peins, peins, peint, peignons, peignez, peignent]
+    imp: peign
+    fut: peindr
+    subj: peign
+    pp: peint
+  craindre:
+    pres: [crains, crains, craint, craignons, craignez, craignent]
+    imp: craign
+    fut: craindr
+    subj: craign
+    pp: craint
+  # verbes en -dre réguliers (vendre, attendre...) : s, s, (rien), ons, ez, ent
+  vendre: {g: 3, dre: true}
+  attendre: {g: 3, dre: true}
+  entendre: {g: 3, dre: true}
+  répondre: {g: 3, dre: true}
+  perdre: {g: 3, dre: true}
+  rendre: {g: 3, dre: true}
+  descendre: {g: 3, dre: true, aux: être}
+  défendre: {g: 3, dre: true}
+
+# Familles de verbes utilisées par le curriculum (curriculum.yaml y fait référence par nom).
+pools:
+  g1: [chanter, jouer, parler, aimer, marcher, regarder, danser, travailler, donner, trouver, porter, écouter, penser,
+       demander, laver, dessiner, habiter]
+  g1_etre: [arriver, entrer, rester, tomber, monter, rentrer]
+  g1_spell: [manger, commencer, lancer, placer, voyager, ranger, partager, nager, payer, nettoyer, essayer, employer,
+             envoyer, acheter, lever, promener, préférer, espérer, répéter, appeler, jeter]
+  g2: [finir, choisir, grandir, réussir, remplir, réfléchir, obéir, agir, grossir, bâtir, applaudir, saisir]
+  aux: [être, avoir, aller]
+  g3_courants: [faire, dire, prendre, venir, pouvoir, vouloir]
+  g3_etendus: [voir, savoir, partir, mettre, croire, devoir, recevoir, tenir, lire, écrire, boire, sortir, dormir, ouvrir,
+               offrir, courir, suivre, apprendre, comprendre, devenir, vivre, connaître, découvrir, sentir, attendre,
+               entendre, répondre, vendre, perdre, rendre]
+  g3_difficiles: [mourir, rire, plaire, conduire, peindre, craindre, défendre, descendre]
+  etre_verbs: [aller, venir, partir, sortir, arriver, entrer, rester, tomber, monter, rentrer, devenir, mourir, descendre]

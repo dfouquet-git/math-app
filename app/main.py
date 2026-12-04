@@ -1,0 +1,120 @@
+"""Point d'entrée Streamlit : `streamlit run app/main.py`."""
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+
+import streamlit as st  # noqa: E402
+import streamlit.components.v1 as components  # noqa: E402
+
+from core import auth, db  # noqa: E402
+
+st.set_page_config(page_title="monKu", page_icon=str(ROOT / "assets" / "favicon.png"),
+                   layout="wide", initial_sidebar_state="collapsed")
+db.init()
+
+STYLE = """<style>
+.block-container{padding-top:2rem;max-width:1100px}
+div.stButton>button{border-radius:14px;font-weight:600}
+.bigbtn div.stButton>button{height:92px;font-size:24px}
+[data-testid="stSidebarCollapseButton"],[data-testid="stSidebarCollapseButton"] button{opacity:1!important;visibility:visible!important}
+</style>"""
+st.markdown(STYLE, unsafe_allow_html=True)
+
+
+COOKIE = "mathapp_session"
+
+
+def set_cookie(value: str, days: int = 30):
+    """Écrit le cookie de session côté navigateur (iframe même origine)."""
+    age = days * 86400 if value else 0
+    components.html(f"<script>window.parent.document.cookie='{COOKIE}={value}; path=/; max-age={age}; SameSite=Lax';</script>",
+                    height=0)
+
+
+def login_screen():
+    st.image(str(ROOT / "assets" / "favicon.png"), width=84)
+    if not auth.has_users():
+        st.title("monKu : première configuration")
+        st.caption("Créez le compte administrateur.")
+        with st.form("setup"):
+            u = st.text_input("Identifiant admin", "admin")
+            p = st.text_input("Mot de passe (6+ caractères)", type="password")
+            if st.form_submit_button("Créer le compte admin", type="primary"):
+                try:
+                    auth.create_user(u, p, "Admin", role="admin")
+                    st.rerun()
+                except Exception as e:  # noqa: BLE001
+                    st.error(str(e))
+        return
+    st.title("monKu")
+    with st.form("login"):
+        u = st.text_input("Identifiant")
+        p = st.text_input("Mot de passe", type="password")
+        if st.form_submit_button("Se connecter", type="primary"):
+            try:
+                row = auth.authenticate(u, p)
+            except auth.TooManyAttempts as e:
+                st.error(str(e))
+                return
+            if row:
+                st.session_state.uid, st.session_state.role = row["id"], row["role"]
+                st.session_state.new_cookie = auth.create_session(row["id"])
+                st.rerun()
+            else:
+                st.error("Identifiant ou mot de passe incorrect.")
+
+
+if st.session_state.pop("clear_cookie", False):
+    set_cookie("")
+if "uid" not in st.session_state:
+    tok = st.context.cookies.get(COOKIE)
+    row = auth.user_from_token(tok) if tok else None
+    if row:
+        st.session_state.uid, st.session_state.role = row["id"], row["role"]
+    else:
+        login_screen()
+        st.stop()
+if "new_cookie" in st.session_state:
+    set_cookie(st.session_state.pop("new_cookie"))
+
+if not st.session_state.get("sidebar_closed"):
+    # Streamlit mémorise l'état du menu dans le navigateur : on le referme une fois par session
+    st.session_state.sidebar_closed = True
+    components.html("""<script>
+    let n=0; const t=setInterval(()=>{ const d=window.parent.document, s=d.querySelector('section[data-testid="stSidebar"]');
+      const b=d.querySelector('[data-testid="stSidebar"] [data-testid="stSidebarCollapseButton"] button');
+      if(s&&b&&s.getAttribute('aria-expanded')==='true'){ b.click(); clearInterval(t); } if(++n>20) clearInterval(t); },150);
+    </script>""", height=0)
+
+with st.sidebar:
+    me = db.q1("SELECT * FROM users WHERE id=?", st.session_state.uid)
+    st.write(f"**{me['display_name']}** ({'admin' if me['role'] == 'admin' else 'élève'})")
+    if st.session_state.role != "admin":
+        from app.components import subject_switch
+        import subjects as _subjects
+        _spec = _subjects.get(subject_switch.current())
+        st.caption(f"Matière : {_spec.icon} {_spec.name}")
+    if st.button("Se déconnecter"):
+        tok = st.context.cookies.get(COOKIE)
+        if tok:
+            auth.delete_session(tok)
+        st.session_state.clear()
+        st.session_state.clear_cookie = True
+        st.rerun()
+
+V = "views/"
+if st.session_state.role == "admin":
+    pages = [st.Page(V + "admin.py", title="Administration", icon="🛠️", default=True),
+             st.Page(V + "review.py", title="Validation", icon="✅"),
+             st.Page(V + "answer_key.py", title="Corrigés", icon="📘"),
+             st.Page(V + "ocr_check.py", title="Contrôle OCR", icon="🔎"),
+             st.Page(V + "dashboard.py", title="Tableau de bord", icon="📈")]
+else:
+    pages = [st.Page(V + "home.py", title="Accueil", icon="🏠", default=True),
+             st.Page(V + "study.py", title="Étude", icon="✏️"),
+             st.Page(V + "journal.py", title="Journal", icon="📒"),
+             st.Page(V + "calendar_view.py", title="Calendrier", icon="📅"),
+             st.Page(V + "dashboard.py", title="Tableau de bord", icon="📈")]
+st.navigation(pages, position="sidebar").run()

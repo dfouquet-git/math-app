@@ -1,0 +1,129 @@
+# Banque de phrases pour les homophones : « ___ » = le mot à écrire. {N} = un prénom (tiré au hasard).
+# Chaque groupe : words (les choix proposés, dans l'ordre affiché) et items (mot -> phrases).
+# Phrases originales, une seule lacune par phrase. Un « ___ » en tête de phrase donne une réponse avec majuscule.
+groups:
+  a_à:
+    words: [a, à]
+    items:
+      a: ["{N} ___ un nouveau vélo.", "Mon chat ___ très faim.", "Il ___ mal à la tête.", "Elle ___ lu tout le livre.", "Mon frère ___ dix ans.", "{N} ___ peur du noir.", "Le garçon ___ perdu sa casquette."]
+      à: ["Nous allons ___ la piscine.", "{N} pense ___ ses vacances.", "Le train part ___ huit heures.", "Je parle ___ ma voisine.", "Ce livre est ___ moi.", "On joue ___ la balle dans la cour.", "Il habite ___ la campagne."]
+  et_est:
+    words: [et, est]
+    items:
+      et: ["{N} ___ sa sœur jouent dehors.", "J'aime le chocolat ___ la vanille.", "Il pleut ___ il fait froid.", "Nous mangeons du pain ___ du fromage.", "Mon chat est petit ___ noir.", "Tu chantes ___ tu danses.", "Le ciel ___ la mer sont bleus."]
+      est: ["Le ciel ___ bleu.", "{F} ___ très gentille.", "Mon frère ___ à l'école.", "Ce gâteau ___ délicieux.", "Il ___ trois heures.", "La porte ___ ouverte.", "Mon voisin ___ boulanger."]
+  on_ont:
+    words: ["on", ont]
+    items:
+      "on": ["___ joue au ballon dans la cour.", "À midi, ___ mange à la cafétéria.", "Demain, ___ va au zoo.", "Ici, ___ parle doucement.", "Dans ma famille, ___ aime chanter.", "___ dit que l'hiver sera long.", "Quand il pleut, ___ reste à la maison."]
+      ont: ["Les enfants ___ un nouveau jeu.", "Elles ___ perdu leurs clés.", "Mes amis ___ très faim.", "Les oiseaux ___ construit un nid.", "Ils ___ de la chance.", "Les voisins ___ un grand chien.", "Mes cousines ___ gagné la partie."]
+  son_sont:
+    words: [son, sont]
+    items:
+      son: ["{N} cherche ___ crayon.", "Le chien dort dans ___ panier.", "Il a oublié ___ manteau.", "Mon frère lit ___ livre préféré.", "Elle apporte ___ gâteau à la fête.", "L'enfant écoute ___ père.", "Le garçon range ___ cahier."]
+      sont: ["Les enfants ___ dans la cour.", "Mes amies ___ très drôles.", "Ces fleurs ___ magnifiques.", "Elles ___ parties tôt.", "Les nuages ___ gris.", "Ils ___ arrivés à l'heure.", "Mes parents ___ au travail."]
+  ce_se:
+    words: [ce, se]
+    items:
+      ce: ["___ livre est très intéressant.", "J'aime ___ chandail rouge.", "Où as-tu trouvé ___ cahier ?", "___ matin, il fait froid.", "Prends ___ crayon.", "Je ne connais pas ___ garçon.", "___ chien est très gentil."]
+      se: ["{N} ___ lave les mains.", "Il ___ lève tôt.", "Les enfants ___ promènent au parc.", "Mon frère ___ dépêche.", "Elle ___ regarde dans le miroir.", "Les chats ___ couchent sur le tapis.", "Mon voisin ___ repose."]
+  ces_ses:
+    words: [ces, ses]
+    items:
+      ces: ["Regarde ___ beaux oiseaux.", "J'aime ___ fleurs jaunes.", "Qui a laissé ___ livres sur la table ?", "___ enfants sont gentils.", "Prends ___ crayons.", "Nous achetons ___ pommes.", "Tu vois ___ nuages gris ?"]
+      ses: ["{N} range ___ jouets.", "Il a oublié ___ clés.", "Mon voisin lave ___ voitures.", "Elle écrit à ___ amies.", "Le garçon met ___ bottes.", "Samuel perd ___ lunettes.", "Le chat cherche ___ souris."]
+  ou_où:
+    words: [ou, où]
+    items:
+      ou: ["Veux-tu du thé ___ du café ?", "Nous irons au parc ___ à la piscine.", "Préfères-tu la tarte ___ le gâteau ?", "Il faut tourner à gauche ___ à droite.", "Tu viens ___ tu restes ?", "Un chat ___ un chien ?", "Tu veux jouer ___ lire ?"]
+      où: ["___ habites-tu ?", "Je sais ___ il va.", "Voici la maison ___ j'ai grandi.", "___ as-tu mis mes clés ?", "Dis-moi ___ tu vas.", "Le parc ___ nous jouons est grand.", "Je ne sais pas ___ il est."]
+  mais_mes:
+    words: [mais, mes]
+    items:
+      mais: ["J'ai faim, ___ je n'ai rien à manger.", "Il pleut, ___ nous sortons.", "Elle est petite ___ courageuse.", "Nous voulions jouer, ___ il était tard.", "Il est gentil ___ timide.", "Le soleil brille, ___ il fait froid.", "Je veux venir, ___ je suis malade."]
+      mes: ["Où sont ___ lunettes ?", "J'invite ___ amis.", "Je range ___ jouets.", "Voici ___ cahiers.", "J'aime ___ grands-parents.", "Je lave ___ mains.", "Je prête ___ crayons."]
+  la_là_l'a:
+    words: [la, là, l'a]
+    items:
+      la: ["{N} ouvre ___ porte.", "Je regarde ___ télévision.", "___ maison est grande.", "Nous mangeons ___ tarte.", "Il traverse ___ rue.", "___ fille chante.", "J'aime ___ musique."]
+      là: ["Mets le livre ___.", "Je suis ___ !", "Viens ___, près de moi.", "Le chat est ___, sur la chaise.", "Qui est ___ ?", "Ne reste pas ___, entre !", "Pose ton sac ___."]
+      l'a: ["Ce stylo, {N} ___ perdu.", "Je ne trouve pas mon livre : qui ___ pris ?", "Cette chanson, mon frère ___ écrite.", "Le chat est dehors : Samuel ___ vu.", "La fleur, il ___ cueillie.", "Mon vélo ? Papa ___ réparé.", "Cette porte, le vent ___ fermée."]
+  leur_leurs:
+    words: [leur, leurs]
+    items:
+      leur: ["Je ___ parle souvent.", "Nous ___ donnons un cadeau.", "Le professeur ___ explique la règle.", "Elle ___ téléphone chaque soir.", "Les enfants jouent dans ___ chambre.", "Ils aiment ___ maison.", "Mes voisins lavent ___ voiture."]
+      leurs: ["Les enfants rangent ___ jouets.", "Elles lavent ___ mains.", "Mes voisins aiment ___ chiens.", "Ils ont perdu ___ clés.", "Les élèves ouvrent ___ cahiers.", "Elles écoutent ___ amies.", "Mes cousins invitent ___ amis."]
+  peu_peut_peux:
+    words: [peu, peut, peux]
+    items:
+      peu: ["Il y a ___ de neige cette année.", "Je mange ___ de viande.", "Elle parle ___.", "Un ___ de patience, s'il te plaît.", "Il reste ___ de temps.", "Nous avons très ___ d'argent.", "Il pleut ___."]
+      peut: ["Il ___ venir demain.", "{N} ___ courir très vite.", "On ne ___ pas entrer.", "Elle ___ lire sans lunettes.", "Mon frère ___ nager.", "Le chien ___ sauter haut.", "Elle ___ jouer dehors."]
+      peux: ["Je ___ t'aider.", "Tu ___ venir avec nous.", "Je ne ___ pas dormir.", "Tu ne ___ pas partir maintenant.", "Je ___ le faire seul.", "Tu ___ jouer dehors.", "Je ___ lire cette phrase."]
+  quel_quelle:
+    words: [quel, quelle, qu'elle]
+    items:
+      quel: ["___ beau jardin !", "___ âge as-tu ?", "___ temps fait-il ?", "Je ne sais pas ___ livre choisir.", "___ bruit !", "___ sport préfères-tu ?", "___ beau cadeau !"]
+      quelle: ["___ belle journée !", "___ heure est-il ?", "Je me demande ___ route prendre.", "___ chanson aimes-tu ?", "___ surprise !", "___ fleur préfères-tu ?", "___ jolie robe !"]
+      qu'elle: ["Je pense ___ est partie.", "Il faut ___ vienne vite.", "{F} dit ___ est fatiguée.", "Je crois ___ a raison.", "Papa veut ___ range sa chambre.", "On sait ___ chante bien.", "Je vois ___ a pleuré."]
+  c_est_s_est:
+    words: [c'est, s'est]
+    items:
+      c'est: ["___ un bel oiseau.", "___ l'heure de partir.", "___ mon livre préféré.", "Pour moi, ___ trop tôt.", "Regarde, ___ ma sœur !", "___ vrai !", "___ le plus beau jour."]
+      s'est: ["Le chat ___ endormi.", "{F} ___ levée tôt.", "Il ___ blessé au genou.", "Mon frère ___ perdu.", "La porte ___ ouverte toute seule.", "Le garçon ___ lavé les mains.", "Mon voisin ___ trompé."]
+  sait_sais:
+    words: [sait, sais]
+    items:
+      sait: ["Il ___ nager.", "{N} ___ la réponse.", "Mon frère ___ jouer du piano.", "On ___ qu'il viendra.", "Elle ___ lire depuis longtemps.", "Le professeur ___ tout.", "Mon chien ___ ouvrir la porte."]
+      sais: ["Je ___ la réponse.", "Tu ___ nager.", "Je ne ___ pas.", "Tu ___ comment faire.", "Je ___ que tu es là.", "Tu ne ___ pas où il est.", "Je ___ jouer du piano."]
+  sait_c_est:
+    words: [sait, c'est]
+    items:
+      sait: ["Il ___ nager.", "{N} ___ la réponse.", "Mon frère ___ jouer du piano.", "On ___ qu'il viendra.", "Elle ___ lire depuis longtemps."]
+      c'est: ["___ un bel oiseau.", "___ l'heure de partir.", "___ mon livre préféré.", "Regarde, ___ ma sœur !", "___ vrai !"]
+  ni_n_y:
+    words: [ni, n'y]
+    items:
+      ni: ["Il n'a ___ faim ni soif.", "Ce chien n'est ___ gros ni méchant.", "Elle n'aime ___ le thé ni le café.", "___ Léa ni Samuel ne sont venus.", "Je n'ai vu ___ chat ni chien.", "Tu n'as ___ froid ni chaud."]
+      n'y: ["Il ___ a plus de pain.", "Je ___ comprends rien.", "Nous ___ allons pas.", "Elle ___ pense jamais.", "Tu ___ crois pas ?", "On ___ voit rien."]
+  si_s_y:
+    words: [si, s'y]
+    items:
+      si: ["___ tu viens, nous jouerons.", "Je ne sais pas ___ il pleuvra.", "Il est ___ gentil !", "___ j'avais un chien, je le promènerais.", "Elle demande ___ tu veux jouer.", "C'est ___ beau !"]
+      s'y: ["{N} ___ intéresse beaucoup.", "Il ___ habitue vite.", "Mon frère ___ rend en vélo.", "Elle ___ plaît.", "Il ___ trouve bien.", "Mon voisin ___ connaît."]
+  sans_s_en_c_en:
+    words: [sans, s'en, c'en]
+    items:
+      sans: ["Il est parti ___ dire au revoir.", "Un thé ___ sucre.", "Elle sort ___ manteau.", "Je ne peux pas vivre ___ musique.", "Il travaille ___ répit.", "Nous partons ___ bruit."]
+      s'en: ["{N} ___ va.", "Il ___ occupe.", "Le chat ___ moque.", "Mon frère ___ souvient.", "Elle ___ sert souvent.", "Il ___ est allé."]
+      c'en: ["___ est trop !", "___ est fait !", "___ est assez !", "___ est fini de rire."]
+  quand_quant_qu_en:
+    words: [quand, quant, qu'en]
+    items:
+      quand: ["___ il pleut, je reste.", "Je chante ___ je suis content.", "Dis-moi ___ tu arrives.", "___ viens-tu ?", "Il rit ___ il joue.", "___ nous serons grands, nous voyagerons."]
+      quant: ["___ à moi, je reste ici.", "___ à Léa, elle est partie.", "___ à lui, il dort.", "___ au dessert, il est délicieux.", "___ à nous, nous partons."]
+      qu'en: ["Je me demande ce ___ pensera Samuel.", "Voici ce ___ dit le professeur.", "Je ne sais pas ___ penser.", "___ penses-tu ?", "Dis-moi ce ___ pense Léa."]
+  quoique_quoi_que:
+    words: [quoique, quoi que]
+    items:
+      quoique: ["___ fatigué, il continue.", "___ petit, il est fort.", "___ il pleuve, nous sortons.", "___ jeune, elle est sage.", "___ difficile, ce problème est intéressant.", "___ elle soit timide, elle chante."]
+      quoi que: ["___ tu fasses, je serai là.", "___ il dise, personne n'écoute.", "___ vous disiez, je reste.", "___ elle fasse, elle réussit.", "___ nous voulions, nous devons attendre.", "___ je pense, je me tais."]
+  parce_que_par_ce_que:
+    words: [parce que, par ce que]
+    items:
+      parce que: ["Je reste ___ il pleut.", "Il pleure ___ il a mal.", "Elle rit ___ c'est drôle.", "Nous partons ___ il est tard.", "Il court ___ il est en retard.", "Je souris ___ je suis content."]
+      par ce que: ["Je suis surpris ___ tu m'as dit.", "Il est étonné ___ il a vu.", "Elle est contente ___ nous avons fait.", "Je suis touché ___ elle a écrit.", "On juge ___ on voit.", "Elle est émue ___ il raconte."]
+  plutôt_plus_tôt:
+    words: [plutôt, plus tôt]
+    items:
+      plutôt: ["Je prends ___ du thé.", "Il fait ___ froid ce matin.", "Ce n'est pas petit, c'est ___ grand.", "___ mourir que mentir.", "Prends ___ ce livre-là.", "Elle est ___ timide."]
+      plus tôt: ["Nous sommes arrivés ___ que prévu.", "Il se lève ___ que moi.", "Viens ___ demain.", "Le soleil se couche ___ en hiver.", "Tu aurais dû partir ___.", "Le facteur passe ___ aujourd'hui."]
+  quelque_quel_que:
+    words: [quelque, quel que]
+    items:
+      quelque: ["Il y a ___ temps, j'étais ici.", "Elle habite ___ part en ville.", "___ chose me dérange.", "Il a ___ cinquante ans.", "Je cherche ___ chose à lire.", "Il reste ___ chose à faire."]
+      quel que: ["___ soit ton choix, je suis là.", "___ soit le temps, nous sortons.", "___ soient tes raisons, reste.", "___ soit la route, nous arriverons.", "___ soit sa réponse, tout ira bien.", "___ soit ton âge, viens."]
+  tout_tous:
+    words: [tout, tous]
+    items:
+      tout: ["Il a ___ mangé.", "Elle a ___ compris.", "Nous avons ___ vu.", "___ le monde est là.", "Il a ___ pris.", "J'ai ___ fini."]
+      tous: ["___ les enfants jouent.", "Ils sont ___ arrivés.", "Nous partons ___ ensemble.", "___ mes amis viennent.", "Les élèves sont ___ contents.", "J'aime ___ les gâteaux."]

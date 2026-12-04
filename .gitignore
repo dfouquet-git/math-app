@@ -1,0 +1,11 @@
+.venv/
+__pycache__/
+*.pyc
+output/
+*.db
+.env
+data/
+backups/
+input/
+.streamlit/secrets.toml
+sauvegarde.ps1
