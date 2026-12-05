@@ -1,8 +1,8 @@
 ﻿# Charge monku.local.env (paramètres de ce poste, ignorés par git) dans la session PowerShell.
 #
-#   .\scripts\env.ps1 -Install     # une fois, depuis le dossier du projet : enregistre MONKU_DIR pour ton compte Windows,
+#   powershell -ExecutionPolicy Bypass -File .\scripts\env.ps1 -Install   # une fois, depuis le dossier du projet : enregistre MONKU_DIR pour ton compte Windows,
 #                                  # pour que les commandes du guide marchent dans toute nouvelle fenêtre PowerShell
-#   . "$env:MONKU_DIR\scripts\env.ps1"   # charge toutes les valeurs dans la session en cours et va dans le projet
+#   (si les scripts sont autorisés)  . "$env:MONKU_DIR\scripts\env.ps1"   # charge toutes les valeurs dans la session en cours et va dans le projet
 param([switch]$Install)
 
 $root = Split-Path $PSScriptRoot -Parent

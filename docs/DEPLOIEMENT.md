@@ -26,10 +26,11 @@ du projet, un fichier **ignoré par git** (modèle : `monku.local.env.example`).
 2. Lance :
 
    ```powershell
-   .\scripts\env.ps1 -Install
+   powershell -ExecutionPolicy Bypass -File .\scripts\env.ps1 -Install
    ```
 
-   Le script crée `monku.local.env` s'il n'existe pas, y met le dossier du projet (`MONKU_DIR`), et enregistre
+   (`-ExecutionPolicy Bypass` autorise ce seul lancement : Windows bloque par défaut les scripts `.ps1`, et ce réglage
+   n'est pas modifié.) Le script crée `monku.local.env` s'il n'existe pas, y met le dossier du projet (`MONKU_DIR`), et enregistre
    `MONKU_DIR` pour ton compte Windows.
 3. Ouvre `monku.local.env` et complète au besoin `MONKU_BACKUP_DIR` (dossier des sauvegardes) et `MONKU_PORT`.
 4. **Ferme et rouvre PowerShell.** Toutes les commandes de ce guide commencent ensuite par
