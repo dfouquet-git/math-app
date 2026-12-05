@@ -71,6 +71,17 @@ canvas{position:absolute;left:0;top:0;width:794px;height:1123px;touch-action:non
 .ex.unsure{outline:3px dashed #f59e0b;outline-offset:2px;background:#fffbeb}
 .rd{position:absolute;right:6px;top:2px;background:#e0f2fe;color:#075985;font:600 13px Consolas,monospace;padding:1px 7px;border-radius:4px;z-index:6}
 .rd.none{background:#f1f5f9;color:#64748b}
+.abox>.rd{top:-9px;right:6px;font-size:11px;line-height:15px;padding:0 5px}   /* lecture OCR : sur le bord haut de l'encadré, comme « réponse » */
+/* ---- téléphone (iframe étroite) : boutons à la taille de la page, barre d'outils en icônes ---- */
+body.compact #bar{gap:3px;padding:4px 6px;border-radius:10px;max-width:calc(100vw - 12px)}
+body.compact #bar .tx,body.compact #ts{display:none}
+body.compact #bar button{padding:5px 7px;font-size:15px;border-radius:7px;min-width:30px}
+body.compact #grip{font-size:16px;padding:2px 3px}
+body.compact #timer{font-size:15px;min-width:44px}
+body.compact #menu{font-size:15px!important;padding:5px 7px!important}
+body.compact .nav{width:24px;height:96px;font-size:18px}
+body.compact #end{font-size:12px;padding:10px 6px;border-radius:9px 0 0 9px}
+body.compact #end.opt{height:120px}body.compact #end.final{height:150px;font-size:13px;padding:12px 7px}
 .ex.pick{cursor:pointer}.ex.pick:hover{background:#fff7d6}
 .ex.wrong::after{content:'\00d7';position:absolute;left:-2px;top:0;color:#e11d1d;font-size:34px;font-weight:700}
 .ex.tri::after{content:'\25B3';position:absolute;left:-4px;top:2px;color:#e11d1d;font-size:30px;font-weight:700}
@@ -89,16 +100,16 @@ canvas{position:absolute;left:0;top:0;width:794px;height:1123px;touch-action:non
   <span id="grip" title="Déplacer la barre">&#10303;</span>
   <button id="menu" title="Afficher / masquer le menu latéral">&#9776;</button>
   <span id="timer">00:00</span><span id="ts"></span>
-  <button id="pause">&#10073;&#10073; Pause</button>
-  <button id="undo">&#8630; Annuler</button>
-  <button id="rpen" style="display:none" title="Souligner ou encercler les erreurs au stylet, en rouge">&#9998; Crayon rouge</button>
-  <button id="rer" style="display:none" title="Effacer des traits rouges">&#9003; Gomme rouge</button>
-  <button id="tool" title="Basculer entre crayon et gomme">&#9998; Crayon</button>
-  <button id="clear">Effacer la page</button>
+  <button id="pause" title="Pause">&#10073;&#10073;<span class="tx"> Pause</span></button>
+  <button id="undo" title="Annuler">&#8630;<span class="tx"> Annuler</span></button>
+  <button id="rpen" style="display:none" title="Souligner ou encercler les erreurs au stylet, en rouge"><span style="color:#dc2626">&#9998;</span><span class="tx"> Crayon rouge</span></button>
+  <button id="rer" style="display:none" title="Effacer des traits rouges"><span style="color:#dc2626">&#9003;</span><span class="tx"> Gomme rouge</span></button>
+  <button id="tool" title="Basculer entre crayon et gomme">&#9998;<span class="tx"> Crayon</span></button>
+  <button id="clear" title="Effacer la page">&#128465;<span class="tx"> Effacer la page</span></button>
   <span id="sayrow" style="display:none;gap:6px;align-items:center;flex-wrap:wrap">
-    <button id="sayall" title="Écouter tout le texte">&#128266; Texte</button><button id="sayprev" title="Phrase précédente">&#9664;</button>
+    <button id="sayall" title="Écouter tout le texte">&#128266;<span class="tx"> Texte</span></button><button id="sayprev" title="Phrase précédente">&#9664;</button>
     <button id="sayone" title="Écouter (ou répéter) la phrase">&#9654; 1/5</button><button id="saynext" title="Phrase suivante">&#9654;&#9654;</button>
-    <button id="sayslow" title="Voix lente">&#128034; Lent</button></span>
+    <button id="sayslow" title="Voix lente">&#128034;<span class="tx"> Lent</span></button></span>
 </div>
 <button id="prev" class="nav" title="Page précédente">&#10094;</button>
 <button id="next" class="nav" title="Page suivante">&#10095;</button>
@@ -149,7 +160,7 @@ canvas{position:absolute;left:0;top:0;width:794px;height:1123px;touch-action:non
   window.addEventListener('pagehide',unlockParent); window.addEventListener('beforeunload',unlockParent);
   function place(){
     dock();
-    const v=viewport(), W=window.innerWidth, H=document.body.scrollHeight;
+    const v=viewport(), W=window.innerWidth, H=Math.min(document.body.scrollHeight, window.innerHeight);   // hauteur réelle de l'iframe (la feuille réduite laisse un vide en bas)
     const clampTop=(t,h)=>Math.min(t,Math.max(0,H-h));
     $('band').style.top=clampTop(v.top,bandH())+'px';
     const bar=$('bar');
@@ -159,8 +170,10 @@ canvas{position:absolute;left:0;top:0;width:794px;height:1123px;touch-action:non
       tb.y=Math.min(Math.max(bandH()+14,tb.y),Math.max(bandH()+14,v.h-bar.offsetHeight-8));
       bar.style.left=tb.x+'px'; bar.style.top=clampTop(v.top+tb.y,bar.offsetHeight)+'px';
     }
-    $('prev').style.top=$('next').style.top=clampTop(v.top+v.h/2-105,210)+'px';
-    const e=$('end'); if(e.offsetHeight) e.style.top=clampTop(v.top+v.h-e.offsetHeight-70,e.offsetHeight)+'px';
+    document.body.classList.toggle('compact', W<700);
+    const nh=$('next').offsetHeight||$('prev').offsetHeight||210;
+    $('prev').style.top=$('next').style.top=clampTop(v.top+v.h/2-nh/2,nh)+'px';
+    const e=$('end'); if(e.offsetHeight) e.style.top=clampTop(v.top+v.h-e.offsetHeight-(W<700?24:70),e.offsetHeight)+'px';
     for(const id of ['veil','modal']){ const el=$(id); el.style.top=v.top+'px'; el.style.height=v.h+'px'; }
   }
   setInterval(place,80);
@@ -206,7 +219,7 @@ canvas{position:absolute;left:0;top:0;width:794px;height:1123px;touch-action:non
           e.classList.remove('wrong','tri'); const n=+e.dataset.no;
           if(p.rstate&&p.rstate[e.dataset.no]){ const ab=e.querySelector('.abox'); if(ab) ab.classList.add(p.rstate[e.dataset.no]); }
           if(p.read && p.read[e.dataset.no]!==undefined){ const b=document.createElement('span'); const t=p.read[e.dataset.no];
-            b.className='rd'+(t?'':' none'); b.textContent=t?('lu : '+t):'lu : (rien)'; e.appendChild(b); }
+            b.className='rd'+(t?'':' none'); b.textContent=t?('lu : '+t):'lu : (rien)'; (e.querySelector('.abox')||e).appendChild(b); }
           if(cfg.mode==='review'){ if(!cfg.readonly) e.classList.add('pick'); if((p.wrong||[]).includes(n)) e.classList.add('wrong'); else if((p.tri||[]).includes(n)) e.classList.add('tri');
             if((p.unsure||[]).includes(n)) e.classList.add('unsure');
             if(!cfg.readonly) e.addEventListener('click',()=>{       // vide -> × (faux) -> △ (juste mais pas réduit) -> vide
@@ -371,12 +384,12 @@ canvas{position:absolute;left:0;top:0;width:794px;height:1123px;touch-action:non
     P.forEach(p=>{ p.canvas.style.pointerEvents=redTool?'auto':'none'; p.canvas.style.cursor=redTool==='erase'?'cell':'crosshair'; }); }
   $('rpen').onclick=()=>setRed('pen'); $('rer').onclick=()=>setRed('erase');
   $('tool').onclick=()=>{ eraser=!eraser; $('tool').classList.toggle('active',eraser);
-    $('tool').innerHTML=eraser?'&#9003; Gomme':'&#9998; Crayon'; P.forEach(p=>p.canvas.style.cursor=eraser?'cell':'crosshair'); };
+    $('tool').innerHTML=eraser?'&#9003;<span class="tx"> Gomme</span>':'&#9998;<span class="tx"> Crayon</span>'; P.forEach(p=>p.canvas.style.cursor=eraser?'cell':'crosshair'); };
   (function(){ const b=$('clear'); let armed=null, base=b.innerHTML;
     b.addEventListener('click',()=>{ if(armed){ clearTimeout(armed); armed=null; b.innerHTML=base; b.classList.remove('active'); const pg=P[cur]; strokes[pg.si][pg.side]=[]; redraw(pg); }
-      else { b.innerHTML='Sûr ? Touche encore'; b.classList.add('active'); armed=setTimeout(()=>{armed=null;b.innerHTML=base;b.classList.remove('active');},4000); } }); })();
+      else { b.innerHTML='&#128465;?<span class="tx"> Sûr ? Touche encore</span>'; b.classList.add('active'); armed=setTimeout(()=>{armed=null;b.innerHTML=base;b.classList.remove('active');},4000); } }); })();
   function setPause(v){ if(v) stopSay(); paused=v; document.body.classList.toggle('paused',v); $('pause').classList.toggle('active',v);
-    $('pause').innerHTML=v?'&#9654; Reprendre':'&#10073;&#10073; Pause'; }
+    $('pause').innerHTML=v?'&#9654;<span class="tx"> Reprendre</span>':'&#10073;&#10073;<span class="tx"> Pause</span>'; }
   $('pause').onclick=()=>setPause(!paused); $('resume').onclick=()=>setPause(false);
 
   // ---------------- fin d'étude ----------------

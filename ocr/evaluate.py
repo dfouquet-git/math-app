@@ -69,7 +69,7 @@ def evaluate(rows, holdout_only: bool = True) -> dict:
         for sd, nums in json.loads(r["tri"] or "{}").items():        # △ : à corriger, compte comme une erreur
             admin_wrong[sd] = list(admin_wrong.get(sd, [])) + list(nums)
         only = json.loads(r["only"]) if r["only"] else None
-        sheet = build_sheet(r["level"], r["sheet"])
+        sheet = build_sheet(r["level"], r["sheet"], at=r["created_at"] if "created_at" in r.keys() else None)
         for side, exs in (("a", sheet.a), ("b", sheet.b)):
             if not zones.get(side):
                 continue

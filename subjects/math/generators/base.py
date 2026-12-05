@@ -1,10 +1,12 @@
 """Briques communes : arbre d'expressions avec valeur exacte + rendu HTML."""
 from __future__ import annotations
 
+import contextvars
 import random
 import zlib
 from dataclasses import dataclass
 from fractions import Fraction
+from math import gcd
 
 OPS = {"+": "+", "-": "−", "*": "×", "/": "÷"}
 PREC = {"+": 1, "-": 1, "*": 2, "/": 2}
@@ -24,6 +26,24 @@ class Node:
     html: str
     prec: int = 9          # 9 = atome ; sinon précédence de l'opérateur racine
     neg: bool = False
+    work: int = 1          # plus grand dénominateur manipulé (dénominateurs communs, résultats intermédiaires)
+    peak: int = 0          # plus grand numérateur (fraction impropre) d'un résultat intermédiaire
+
+
+MAX_DEN = 100              # dénominateur commun le plus grand permis dans un calcul de fractions
+MAX_NUM = 300              # numérateur impropre le plus grand permis dans un résultat intermédiaire
+
+
+# Feuilles générées avant V2_FROM (voir sheets/builder.py) : ancienne règle, pour que les feuilles déjà faites,
+# leurs reprises et leur correction restent identiques à ce que l'élève a vu.
+LEGACY = contextvars.ContextVar("math_legacy", default=False)
+
+
+def reasonable(n: "Node") -> bool:
+    """Calcul faisable à la main : dénominateurs communs <= MAX_DEN et nombres intermédiaires pas trop grands."""
+    if LEGACY.get():
+        return True
+    return n.work <= MAX_DEN and n.peak <= MAX_NUM
 
 
 def rng_for(level: str, block: int, sheet: int) -> random.Random:
@@ -50,11 +70,11 @@ def num_node(v: Fraction, style: str = "auto") -> Node:
         h = f'{sign}<span class="mx">{w}</span>{frac_html(r, a.denominator)}'
     else:
         h = f"{sign}{frac_html(a.numerator, a.denominator)}"
-    return Node(v, h, 9, v < 0)
+    return Node(v, h, 9, v < 0, a.denominator if style != "dec" else 1, 0)
 
 
 def paren(n: Node) -> Node:
-    return Node(n.value, f'<span class="pa">(</span>{n.html}<span class="pa">)</span>', 9, n.neg)
+    return Node(n.value, f'<span class="pa">(</span>{n.html}<span class="pa">)</span>', 9, n.neg, n.work, n.peak)
 
 
 def binop(op: str, a: Node, b: Node, protect_neg: bool = True) -> Node:
@@ -67,7 +87,11 @@ def binop(op: str, a: Node, b: Node, protect_neg: bool = True) -> Node:
         rb = paren(b)
     v = {"+": lambda x, y: x + y, "-": lambda x, y: x - y,
          "*": lambda x, y: x * y, "/": lambda x, y: x / y}[op](a.value, b.value)
-    return Node(v, f'{la.html}<span class="op">{OPS[op]}</span>{rb.html}', p, v < 0)
+    da, db = a.value.denominator, b.value.denominator
+    step = da * db // gcd(da, db) if op in "+-" else 1          # dénominateur commun à trouver
+    work = max(a.work, b.work, step, v.denominator)
+    peak = max(a.peak, b.peak, abs(v).numerator)
+    return Node(v, f'{la.html}<span class="op">{OPS[op]}</span>{rb.html}', p, v < 0, work, peak)
 
 
 def format_answer(v: Fraction, style: str = "mixed") -> str:
@@ -117,6 +141,7 @@ def chain(rng: random.Random, nodes: list[Node], group_prob: float = 0.35,
         if op == "/" and r.value == 0:
             op = "*"
         e = binop(op, e, r)
-    if e.value == 0 or abs(e.value) > limit or e.value.denominator > 300:
+    too_big = e.value.denominator > 300 if LEGACY.get() else not reasonable(e)
+    if e.value == 0 or abs(e.value) > limit or too_big:
         return None
     return e

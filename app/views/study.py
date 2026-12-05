@@ -20,7 +20,7 @@ if redos:
     if not st.session_state.get("redo_mode"):       # les corrections se lancent depuis l'accueil
         st.switch_page("views/home.py")
     parent = redos[0]
-    sheet = spec.build_sheet(parent["level"], parent["sheet"])
+    sheet = subjects.sheet_for(parent)
     wrong = json.loads(parent["wrong"])
     tri = json.loads(parent["tri"] or "{}")
     only = service.merge_marks(wrong, tri)

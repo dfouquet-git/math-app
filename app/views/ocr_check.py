@@ -23,7 +23,7 @@ def chip(txt):
 
 with t1:
     rows = [r for r in db.q("SELECT a.*, u.display_name FROM attempts a JOIN users u ON u.id=a.user_id "
-                            "ORDER BY a.id DESC LIMIT 60") if '"_zones"' in r["strokes"]]
+                            "WHERE a.subject != 'calli' ORDER BY a.id DESC LIMIT 60") if '"_zones"' in r["strokes"]]
     if not rows:
         st.info("Aucune feuille avec écriture enregistrée pour l'instant.")
     else:

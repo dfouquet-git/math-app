@@ -21,6 +21,9 @@ def _ocr_tools(subject: str):
     if subject == "math":
         from ocr.grading import confirmed_reads, harvest
         return confirmed_reads, merge_truth, lambda a, wrong, truth, only_truth=False: harvest(a, wrong, truth, only_truth=only_truth)
+    if subject == "calli":                           # calligraphie : rien à lire, chaque case juste est une lettre apprise
+        from ocr.grading_text import harvest_calli
+        return (lambda a, wrong, tri: {}), merge_truth, lambda a, wrong, truth, only_truth=False: harvest_calli(a, wrong)
     from ocr.grading_text import confirmed_reads_text, harvest_text
     return confirmed_reads_text, merge_truth, lambda a, wrong, truth, only_truth=False: harvest_text(a, truth or {})
 

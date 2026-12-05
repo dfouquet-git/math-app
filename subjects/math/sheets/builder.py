@@ -75,7 +75,23 @@ def sheets_per_day(ts_min: int, ts_max: int, target_minutes: float = 12.5) -> in
     return max(1, min(4, round(target_minutes / ((ts_min + ts_max) / 2))))
 
 
-def build_sheet(level: str, number: int) -> Sheet:
+# Date de mise en service des fractions simplifiées (dénominateur commun <= 100). Une feuille faite avant cette date
+# est reconstruite avec l'ancienne règle : mêmes exercices que ceux que l'élève a vus (reprises, journal, correction).
+V2_FROM = "2026-12-07T00:00:00"
+
+
+def build_sheet(level: str, number: int, at: str | None = None) -> Sheet:
+    """at : date de la tentative (created_at) quand on reconstruit une feuille déjà faite ; None = maintenant."""
+    from datetime import datetime
+    from ..generators.base import LEGACY
+    token = LEGACY.set((at or datetime.now().isoformat(timespec="seconds")) < V2_FROM)
+    try:
+        return _build_sheet(level, number)
+    finally:
+        LEGACY.reset(token)
+
+
+def _build_sheet(level: str, number: int) -> Sheet:
     idx, info = block_of(level, number)
     gen = info["gen"]
     n = exercises_per_sheet(info["tmin"], info["tmax"])

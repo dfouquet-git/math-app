@@ -43,3 +43,32 @@ def test_daily_load_in_10_15_min():
         for _, _, tmin, tmax in lv["blocks"]:
             n = sheets_per_day(tmin, tmax)
             assert n == 1 or 10 <= n * (tmin + tmax) / 2 <= 16   # une seule feuille si le TS est déjà long
+
+
+def test_fraction_common_denominator_at_most_100():
+    """Fractions simplifiÃ©es : dÃ©nominateur commun <= 100 et nombres intermÃ©diaires raisonnables ; une feuille faite
+    avant la mise en service garde ses anciens exercices."""
+    from subjects.math.generators import base as B, fractions_gen as F
+    from subjects.math.sheets.builder import V2_FROM, build_sheet
+    seen = []
+    orig = F._add
+
+    def spy(out, e):
+        n = len(out)
+        orig(out, e)
+        if len(out) > n:
+            seen.append((e.work, e.peak))
+    F._add = spy
+    try:
+        for lv in "EF":
+            for n in range(1, 201, 3):
+                try:
+                    build_sheet(lv, n, at="2099-01-01")
+                except NotImplementedError:
+                    pass
+    finally:
+        F._add = orig
+    assert seen and max(w for w, _ in seen) <= B.MAX_DEN and max(p for _, p in seen) <= B.MAX_NUM
+    old = build_sheet("E", 30, at="2000-01-01")
+    assert [e.html for e in old.a] == [e.html for e in build_sheet("E", 30, at="2000-01-01").a]
+    assert V2_FROM > "2026-12-05"

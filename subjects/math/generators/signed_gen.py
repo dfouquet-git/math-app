@@ -4,7 +4,7 @@ from __future__ import annotations
 from fractions import Fraction
 
 from .base import Exercise, binop, chain, finish, num_node
-from .fractions_gen import _node, frac_priority
+from .fractions_gen import _add, _node, frac_priority
 
 
 def _int(rng, d, lo=1):
@@ -25,7 +25,7 @@ def signed_addsub(rng, d, n):
         e = _signed(rng, d, frac=d > 0.5 and rng.random() < 0.4)
         for _ in range(k - 1):
             e = binop(rng.choice("+-"), e, _signed(rng, d, frac=d > 0.5 and rng.random() < 0.4))
-        out.append(finish(e))
+        _add(out, e)
     return out
 
 
@@ -36,7 +36,7 @@ def signed_mul(rng, d, n):
                   _signed(rng, d * 0.6, frac=d > 0.4 and rng.random() < 0.5))
         if rng.random() < 0.4:
             e = binop("*", e, _signed(rng, d * 0.3))
-        out.append(finish(e))
+        _add(out, e)
     return out
 
 
@@ -46,7 +46,7 @@ def signed_div(rng, d, n):
         e = binop("/", _signed(rng, d * 0.7, frac=rng.random() < 0.5),
                   _signed(rng, d * 0.7, frac=rng.random() < 0.5))
         if e.value != 0:
-            out.append(finish(e))
+            _add(out, e)
     return out
 
 
@@ -60,7 +60,7 @@ def _signed_mixed(rng, d, n):
         k = rng.choice([3, 3, 4])
         e = chain(rng, [_signed(rng, d, frac=rng.random() < 0.6) for _ in range(k)])
         if e is not None:
-            out.append(finish(e))
+            _add(out, e)
     return out
 
 

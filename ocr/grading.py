@@ -37,6 +37,11 @@ def assign(strokes: list, zones: dict[str, list]) -> dict[str, list]:
     return out
 
 
+def _created(attempt):
+    """Date de la tentative (None si absente) : les maths reconstruisent la feuille telle qu'elle était à cette date."""
+    return attempt["created_at"] if "created_at" in attempt.keys() else None
+
+
 def ink_by_exercise(strokes: dict, side: str) -> dict[str, list]:
     """Encre de chaque exercice. Avec les encadrés de réponse (`_boxes`), seule l'encre dont le centre est dans
     l'encadré compte : la démarche, écrite librement ailleurs, est ignorée. Sans encadrés (anciennes feuilles),
@@ -183,7 +188,7 @@ def read_states(attempt) -> dict:
     strokes = json.loads(attempt["strokes"])
     if not strokes.get("_zones"):
         return {"read": {}, "state": {}}
-    sheet = build_sheet(attempt["level"], attempt["sheet"])
+    sheet = build_sheet(attempt["level"], attempt["sheet"], at=_created(attempt))
     only = json.loads(attempt["only"]) if attempt["only"] else None
     out = {"read": {}, "state": {}}
     for side, exs in (("a", sheet.a), ("b", sheet.b)):
@@ -216,7 +221,7 @@ def auto_grade(attempt) -> dict | None:
     zones = strokes.get("_zones")
     if not zones:
         return None
-    sheet = build_sheet(attempt["level"], attempt["sheet"])
+    sheet = build_sheet(attempt["level"], attempt["sheet"], at=_created(attempt))
     only = json.loads(attempt["only"]) if attempt["only"] else None
     res = {"wrong": {}, "tri": {}, "unsure": {}, "read": {}}
     for side, exs in (("a", sheet.a), ("b", sheet.b)):
@@ -245,7 +250,7 @@ def confirmed_reads(attempt, wrong: dict, tri: dict | None = None) -> dict:
     strokes = json.loads(attempt["strokes"])
     if not strokes.get("_zones"):
         return {}
-    sheet = build_sheet(attempt["level"], attempt["sheet"])
+    sheet = build_sheet(attempt["level"], attempt["sheet"], at=_created(attempt))
     only = json.loads(attempt["only"]) if attempt["only"] else None
     out: dict = {}
     for side, exs in (("a", sheet.a), ("b", sheet.b)):
@@ -284,7 +289,7 @@ def harvest(attempt, wrong: dict, truth: dict | None = None, only_truth: bool = 
         keep = [ln for ln in USER_GLYPHS.read_text(encoding="utf-8").splitlines() if tag not in ln]
         USER_GLYPHS.write_text("\n".join(keep) + ("\n" if keep else ""), encoding="utf-8")   # lectures corrigées : on réapprend
         removed = True
-    sheet = build_sheet(attempt["level"], attempt["sheet"])
+    sheet = build_sheet(attempt["level"], attempt["sheet"], at=_created(attempt))
     only = json.loads(attempt["only"]) if attempt["only"] else None
     truth = truth or {}
     lines = []

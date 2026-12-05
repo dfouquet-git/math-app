@@ -34,7 +34,7 @@ def inspect_attempt(attempt) -> list[dict]:
     if not zones:
         return []
     subj = attempt["subject"] if "subject" in attempt.keys() else "math"
-    sheet = subjects.build_sheet(subj, attempt["level"], attempt["sheet"])
+    sheet = subjects.sheet_for(attempt)
     only = json.loads(attempt["only"]) if attempt["only"] else None
     graded = attempt["status"] == "graded"
     final_wrong = json.loads(attempt["wrong"]) if graded else {}

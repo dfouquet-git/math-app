@@ -34,6 +34,8 @@ def set_cookie(value: str, days: int = 30):
 
 
 def login_screen():
+    # la barre d'en-tête de Streamlit (~3,75rem) recouvre le haut de la page : on descend l'icône sous elle
+    st.markdown("<div style='height:2.75rem'></div>", unsafe_allow_html=True)
     st.image(str(ROOT / "assets" / "favicon.png"), width=84)
     if not auth.has_users():
         st.title("monKu : première configuration")

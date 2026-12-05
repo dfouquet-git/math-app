@@ -45,7 +45,7 @@ flash = st.session_state.pop("review_flash", "")
 if flash:
     st.success(flash)
 
-sheet = subjects.build_sheet(a["subject"], a["level"], a["sheet"])
+sheet = subjects.sheet_for(a)
 kind = "reprise" if a["kind"] == "redo" else "feuille"
 st.subheader(f"{a['display_name']} — {sheet.code} ({kind}) — {round(a['seconds'] / 60, 1)} min")
 only = json.loads(a["only"]) if a["only"] else {}
@@ -68,6 +68,8 @@ try:                                       # lecture OCR comparée à la bonne r
     from ocr.grading import read_states
     if a["subject"] == "math":
         ocr_read = read_states(a)
+    elif a["subject"] == "calli":           # calligraphie : pas de lecture, l'admin juge la formation des lettres
+        ocr_read = {"read": {}, "state": {}}
     else:                                   # français : OCR des lettres, vérification guidée par la bonne réponse
         from ocr.grading_text import read_states_text
         ocr_read = read_states_text(a)

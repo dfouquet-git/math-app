@@ -263,7 +263,7 @@ def _sheet_and_ink(attempt):
     strokes = json.loads(attempt["strokes"])
     if not strokes.get("_zones"):
         return None, None, None
-    sheet = subjects.build_sheet(attempt["subject"], attempt["level"], attempt["sheet"])
+    sheet = subjects.sheet_for(attempt)
     only = json.loads(attempt["only"]) if attempt["only"] else None
     return sheet, strokes, only
 
@@ -369,4 +369,50 @@ def harvest_text(attempt, truth: dict) -> int:
         path.write_text("\n".join(keep + new) + ("\n" if keep + new else ""), encoding="utf-8")
         from core import blobs
         blobs.push("letters")                                # copie en base (PostgreSQL) : le disque de Cloud est éphémère
+    return len(new)
+
+
+def harvest_calli(attempt, wrong: dict) -> int:
+    """Calligraphie : chaque case non vide d'une ligne validée juste donne une lettre étiquetée (la lettre demandée).
+    Les cases de l'encadré (2 rangées de 10, voir subjects/french/calligraphy.py) séparent les lettres sans OCR.
+    Retourne le nombre de lettres enregistrées dans data/letters.jsonl."""
+    from subjects.french import calligraphy as cal
+    from .grading import ink_by_exercise
+    sheet, strokes, only = _sheet_and_ink(attempt)
+    boxes = strokes.get("_boxes") or {} if strokes else {}
+    if sheet is None or not boxes:
+        return 0
+    tag = f'"attempt":{attempt["id"]}}}'
+    path = letters.USER_LETTERS
+    keep = [ln for ln in path.read_text(encoding="utf-8").splitlines() if ln.strip() and tag not in ln] if path.exists() else []
+    new = []
+    for side, exs in (("a", sheet.a), ("b", sheet.b)):
+        per = ink_by_exercise(strokes, side)
+        for no, ex in enumerate(exs, 1):
+            if no in (wrong.get(side) or []) or (only is not None and no not in (only.get(side) or [])):
+                continue
+            box = (boxes.get(side) or {}).get(str(no))
+            label = ex.answer[:1]
+            if not box or label not in letters.ALPHABET:
+                continue
+            x, y, w, h = box
+            cells: dict[int, list] = {}
+            for s in per.get(str(no), []):
+                cx = sum(p[0] for p in s) / len(s)
+                cy = sum(p[1] for p in s) / len(s)
+                col = min(cal.COLS - 1, max(0, int((cx - x) / w * cal.COLS)))
+                row = min(cal.ROWS - 1, max(0, int((cy - y) / h * cal.ROWS)))
+                if col < cal.EXAMPLE_COLS:                         # colonne du modèle gris : pas une lettre de l'élève
+                    continue
+                cells.setdefault(row * cal.COLS + col, []).append(s)
+            for sts in cells.values():
+                if len(sts) > 5 or sum(len(s) for s in sts) < 3:     # gribouillage ou simple point : pas une lettre
+                    continue
+                new.append(json.dumps({"label": label, "strokes": [[(p[0], p[1]) for p in s] for s in sts],
+                                       "attempt": attempt["id"]}, separators=(",", ":")))
+    if new or len(keep) != (len(path.read_text(encoding="utf-8").splitlines()) if path.exists() else 0):
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text("\n".join(keep + new) + ("\n" if keep + new else ""), encoding="utf-8")
+        from core import blobs
+        blobs.push("letters")
     return len(new)

@@ -20,7 +20,7 @@ def viewer(attempt_id: int):
     if st.button("← Retour au journal"):
         st.query_params.clear()
         st.rerun()
-    sheet = subjects.build_sheet(a["subject"], a["level"], a["sheet"])
+    sheet = subjects.sheet_for(a)
     kind = "reprise" if a["kind"] == "redo" else "étude"
     st.subheader(f"{sheet.code} — {kind} du {a['day']} — {round(a['seconds'] / 60, 1)} min")
     graded = a["status"] == "graded"
