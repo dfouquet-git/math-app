@@ -373,18 +373,20 @@ def harvest_text(attempt, truth: dict) -> int:
 
 
 def harvest_calli(attempt, wrong: dict) -> int:
-    """Calligraphie : chaque case non vide d'une ligne validée juste donne une lettre étiquetée (la lettre demandée).
-    Les cases de l'encadré (2 rangées de 10, voir subjects/french/calligraphy.py) séparent les lettres sans OCR.
+    """Calligraphie : chaque ligne validée juste (un encadré = 10 fois la même lettre) donne des lettres étiquetées.
+    Les traits sont regroupés en lettres par la segmentation du texte ; l'étiquette est la lettre demandée.
     Retourne le nombre de lettres enregistrées dans data/letters.jsonl."""
     from subjects.french import calligraphy as cal
     from .grading import ink_by_exercise
     sheet, strokes, only = _sheet_and_ink(attempt)
-    boxes = strokes.get("_boxes") or {} if strokes else {}
+    boxes = (strokes.get("_boxes") or {}) if strokes else {}
     if sheet is None or not boxes:
         return 0
     tag = f'"attempt":{attempt["id"]}}}'
     path = letters.USER_LETTERS
-    keep = [ln for ln in path.read_text(encoding="utf-8").splitlines() if ln.strip() and tag not in ln] if path.exists() else []
+    before = path.read_text(encoding="utf-8").splitlines() if path.exists() else []
+    keep = [ln for ln in before if ln.strip() and tag not in ln]
+    ex_px = cal.EX_MM * 96 / 25.4                                   # largeur du modèle gris (page A4 à 96 ppp)
     new = []
     for side, exs in (("a", sheet.a), ("b", sheet.b)):
         per = ink_by_exercise(strokes, side)
@@ -395,22 +397,20 @@ def harvest_calli(attempt, wrong: dict) -> int:
             label = ex.answer[:1]
             if not box or label not in letters.ALPHABET:
                 continue
-            x, y, w, h = box
-            cells: dict[int, list] = {}
-            for s in per.get(str(no), []):
-                cx = sum(p[0] for p in s) / len(s)
-                cy = sum(p[1] for p in s) / len(s)
-                col = min(cal.COLS - 1, max(0, int((cx - x) / w * cal.COLS)))
-                row = min(cal.ROWS - 1, max(0, int((cy - y) / h * cal.ROWS)))
-                if col < cal.EXAMPLE_COLS:                         # colonne du modèle gris : pas une lettre de l'élève
+            x0 = box[0] + ex_px
+            ink = [s for s in per.get(str(no), []) if s and sum(p[0] for p in s) / len(s) > x0]   # pas le modèle repassé
+            r = st.segment(ink)
+            if r.blank:
+                continue
+            groups = [g for g in r.groups if g.kind == "letter"]
+            if not 2 <= len(groups) <= 2 * cal.PER_LINE:             # segmentation peu plausible : on n'apprend rien
+                continue
+            for g in groups:
+                if len(g.strokes) > 5:
                     continue
-                cells.setdefault(row * cal.COLS + col, []).append(s)
-            for sts in cells.values():
-                if len(sts) > 5 or sum(len(s) for s in sts) < 3:     # gribouillage ou simple point : pas une lettre
-                    continue
-                new.append(json.dumps({"label": label, "strokes": [[(p[0], p[1]) for p in s] for s in sts],
+                new.append(json.dumps({"label": label, "strokes": [[(p[0], p[1]) for p in s] for s in g.strokes],
                                        "attempt": attempt["id"]}, separators=(",", ":")))
-    if new or len(keep) != (len(path.read_text(encoding="utf-8").splitlines()) if path.exists() else 0):
+    if new or len(keep) != len([ln for ln in before if ln.strip()]):
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text("\n".join(keep + new) + ("\n" if keep + new else ""), encoding="utf-8")
         from core import blobs

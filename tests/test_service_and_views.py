@@ -422,22 +422,23 @@ def test_calligraphy_sheets_numbering_and_rendering():
     from subjects.french import calligraphy as cal
     spec = subjects.get("calli")
     s1, s2 = spec.build_sheet("P5", 1), spec.build_sheet("P5", 2)
-    assert [e.answer[0] for e in s1.a + s1.b] == list("abcde") and [e.answer[0] for e in s2.a + s2.b] == list("fghij")
-    assert all(len(e.answer) == 20 for e in s1.a + s1.b)
-    assert spec.build_sheet("P5", 6).a[1].answer[0] == "A"              # après z : les majuscules
+    first = lambda sh: [e.answer[0] for e in sh.a + sh.b][::2]          # 2 lignes (encadrés) par lettre
+    assert first(s1) == list("abcde") and first(s2) == list("fghij")
+    assert len(s1.a) == 6 and len(s1.b) == 4 and all(e.answer == e.answer[0] * 10 for e in s1.a + s1.b)
+    assert first(spec.build_sheet("P5", 6))[1] == "A"                    # après z : les majuscules
     assert s1.code == "P5-C1" and subjects.code("calli", "P5", 7) == "P5-C7"
     html = spec.render_page(s1, "a")
-    assert html.count('class="ex cal"') == 3 and "P5-C1a" in html
-    assert spec.sheets_per_day(*spec.block_of("P5", 3)[1].values().__iter__().__next__.__self__ and (8, 12)) == 1 \
-        if False else spec.sheets_per_day(8, 12) == 1
+    assert html.count('class="ex cal"') == 3 and html.count('class="ex cal2"') == 3 and html.count('class="calg"') == 6
+    assert "P5-C1a" in html and spec.sheets_per_day(8, 12) == 1
     assert cal.letters_of(11) == ["Y", "Z", "a", "b", "c"]               # l'alphabet recommence
 
 
 def test_calligraphy_supplement_flow_and_ocr_learning(env, tmp_path, monkeypatch):
-    """L'admin ajoute la calligraphie ; une feuille par jour ; les cases validées justes deviennent des lettres apprises."""
+    """L'admin ajoute la calligraphie ; une feuille par jour ; les lignes validées justes deviennent des lettres apprises."""
     import json
     from core import db
     from ocr import letters
+    from subjects.french import calligraphy as cal
     monkeypatch.setattr(letters, "USER_LETTERS", tmp_path / "letters.jsonl")
     uid, service = env
     db.run("UPDATE users SET subjects='math,french,calli' WHERE id=?", uid)
@@ -445,26 +446,29 @@ def test_calligraphy_supplement_flow_and_ocr_learning(env, tmp_path, monkeypatch
     u = service.user(uid, "calli")
     assert (u["level"], u["next_sheet"]) == ("P5", 1)
     assert service.daily_target_for("P5", 1, "calli") == 1
-    # encre : ligne 1 (« a ») = 20 lettres, une par case ; ligne 2 (« b ») = faute marquée par l'admin
-    box = [100, 200, 600, 150]
-    def letter_in(row, col):
-        x = box[0] + (col + 1.5) * box[2] / 11                  # 1re colonne = modèle gris
-        y = box[1] + (row + .5) * box[3] / 2
-        return [[x - 8, y - 10, 0, .5], [x, y + 10, 10, .5], [x + 8, y - 10, 20, .5]]
-    ink = {"a": [letter_in(r, c) for r in range(2) for c in range(10)] + [letter_in(0, 0)[:]],
-           "b": [], "_zones": {"a": {"1": box, "2": [100, 400, 600, 150], "3": [100, 600, 600, 150]}, "b": {}},
-           "_boxes": {"a": {"1": box, "2": [100, 400, 600, 150], "3": [100, 600, 600, 150]}, "b": {}}}
-    ink["a"][-1] = [[p[0], p[1] + 200, p[2], p[3]] for p in letter_in(0, 0)]      # une lettre dans la ligne 2
-    ink["a"].append([[box[0] + 20, box[1] + 30, 0, .5], [box[0] + 30, box[1] + 50, 9, .5]])   # trait sur le modèle : ignoré
+    ex_px = cal.EX_MM * 96 / 25.4
+    boxes = {str(k + 1): [60, 200 + k * 90, 670, 68] for k in range(6)}
+
+    def line(box, n):                                       # n lettres « a » bien séparées, après le modèle gris
+        out = []
+        for i in range(n):
+            x = box[0] + ex_px + 20 + i * 55
+            y = box[1] + 40
+            out.append([[x, y - 12, 0, .5], [x - 10, y, 5, .5], [x, y + 12, 10, .5], [x + 10, y, 15, .5], [x, y - 12, 20, .5]])
+            out.append([[x + 8, y - 12, 25, .5], [x + 8, y + 12, 30, .5]])
+        return out
+    ink = {"a": line(boxes["1"], 10) + line(boxes["2"], 10) + line(boxes["3"], 10)
+           + [[[boxes["1"][0] + 20, boxes["1"][1] + 30, 0, .5], [boxes["1"][0] + 30, boxes["1"][1] + 50, 9, .5]]],  # modèle repassé
+           "b": [], "_zones": {"a": boxes, "b": {}}, "_boxes": {"a": boxes, "b": {}}}
     service.submit_main(u, "P5", 1, 500, ink)
     assert service.user(uid, "calli")["next_sheet"] == 2
     assert service.user(uid, "french")["next_sheet"] == 1                         # numérotation à part
     a = service.pending_grading()[0]
     assert a["subject"] == "calli"
-    service.grade(a["id"], {"a": [2], "b": []})
+    service.grade(a["id"], {"a": [3], "b": []})                                    # 2e lettre, 1re ligne : à refaire
     lines = [json.loads(x) for x in (tmp_path / "letters.jsonl").read_text(encoding="utf-8").splitlines()]
-    assert len(lines) == 20 and {x["label"] for x in lines} == {"a"}                # la ligne fausse n'est pas apprise
-    assert service.pending_redos(uid, "calli")                                     # la ligne 2 est à refaire
+    assert 16 <= len(lines) <= 20 and {x["label"] for x in lines} == {"a"}         # la ligne fausse n'est pas apprise
+    assert service.pending_redos(uid, "calli")
     service.regrade(a["id"], {"a": [], "b": []})                                   # réévaluée juste : réapprise sans doublon
-    lines = [json.loads(x) for x in (tmp_path / "letters.jsonl").read_text(encoding="utf-8").splitlines()]
-    assert len(lines) == 21 and {x["label"] for x in lines} == {"a", "b"}
+    lines2 = [json.loads(x) for x in (tmp_path / "letters.jsonl").read_text(encoding="utf-8").splitlines()]
+    assert len(lines2) > len(lines) and {x["label"] for x in lines2} == {"a", "b"}

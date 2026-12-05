@@ -1,11 +1,11 @@
 """Calligraphie : supplément de français (P5) choisi par l'admin, avec sa propre numérotation (C1, C2, …).
 
-Chaque feuille fait pratiquer 5 lettres, 20 fois chacune : une ligne par lettre, avec un modèle et un encadré de
-20 cases (2 rangées de 10). L'alphabet est parcouru en minuscules (a → z) puis en majuscules (A → Z), et recommence.
-Une feuille par jour, en plus des feuilles de français.
+Chaque feuille fait pratiquer 5 lettres, 20 fois chacune : 2 lignes par lettre, chacune dans son encadré de réponse
+(10 lettres par ligne), avec les lignes guides et un modèle gris au début. L'alphabet est parcouru en minuscules
+(a → z) puis en majuscules (A → Z), et recommence. Une feuille par jour, en plus des feuilles de français.
 
-Les cases servent aussi à l'entraînement de l'OCR des lettres : chaque case non vide d'une ligne validée juste donne
-une lettre étiquetée (voir ocr/grading_text.harvest_calli)."""
+Les lignes validées justes servent aussi à l'entraînement de l'OCR des lettres : les traits sont regroupés en lettres
+et chaque lettre est étiquetée avec la lettre demandée (voir ocr/grading_text.harvest_calli)."""
 from __future__ import annotations
 
 import html as _h
@@ -18,14 +18,15 @@ SHEETS_PER_LEVEL = 104                  # 52 lettres / 5 par feuille : l'alphabe
 LETTERS = "abcdefghijklmnopqrstuvwxyz" + "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
 PER_SHEET = 5                           # lettres par feuille (une feuille par jour)
 REPS = 20                               # répétitions par lettre
-COLS, ROWS = 11, 2                      # disposition des cases : 1re colonne = modèle, puis 10 cases à écrire par rangée
-EXAMPLE_COLS = 1
+LINES = 2                               # lignes (encadrés de réponse) par lettre
+PER_LINE = REPS // LINES                # lettres à écrire par ligne
+EX_MM = 16                              # largeur réservée au modèle gris au début de la ligne
 # Lignes guides (mm) dans chaque rangée de l'encadré : ligne du haut, ligne pointillée du milieu, ligne de base,
 # espacées de 5 mm. Majuscules : 10 mm (haut -> base) ; minuscules : 5 mm (milieu -> base).
-ROW_MM = 18                             # hauteur d'une rangée : 3 mm au-dessus, 10 mm de lettre, 5 mm pour les jambages
+ROW_MM = 18                             # hauteur d'un encadré : 3 mm au-dessus, 10 mm de lettre, 5 mm pour les jambages
 TOP_MM, MID_MM, BASE_MM = 3, 8, 13
-# Polices sans empattement courantes : hauteur des majuscules ~0,716 em, des minuscules (x) ~0,52 em
-FONT = "Arial, Roboto, Helvetica, sans-serif"
+# Century Gothic : hauteur des majuscules ~0,72 em, des minuscules (x) ~0,53 em
+FONT = "'Century Gothic', 'Trebuchet MS', Arial, sans-serif"   # même police que le modèle du titre (« a » scolaire)
 TS = (8, 12)                            # temps standard (min)
 
 
@@ -52,32 +53,24 @@ def sheets_per_day(ts_min: int, ts_max: int, target_minutes: float = 12.5) -> in
 
 
 def guides_svg(letter: str) -> str:
-    """Contenu de l'encadré : cases, 3 lignes guides par rangée (trait fin, pointillé, trait fin) et un modèle gris de
-    la lettre, à la bonne taille, au début de chaque rangée. Unités en mm : la taille réelle ne dépend pas de l'écran
-    (à l'échelle de la feuille A4)."""
-    size = 10 / 0.716 if letter.isupper() else 5 / 0.52            # taille de police (mm) pour 10 mm ou 5 mm de haut
-    w = 100 / COLS
-    out = []
-    for c in range(1, COLS):
-        out.append(f'<line x1="{c * w:.3f}%" y1="0" x2="{c * w:.3f}%" y2="100%" class="cv{" ex" if c == EXAMPLE_COLS else ""}"/>')
-    for r in range(ROWS):
-        y0 = r * ROW_MM
-        if r:
-            out.append(f'<line x1="0" y1="{y0}mm" x2="100%" y2="{y0}mm" class="rw"/>')
-        out.append(f'<line x1="0" y1="{y0 + TOP_MM}mm" x2="100%" y2="{y0 + TOP_MM}mm" class="g"/>')
-        out.append(f'<line x1="0" y1="{y0 + MID_MM}mm" x2="100%" y2="{y0 + MID_MM}mm" class="g m"/>')
-        out.append(f'<line x1="0" y1="{y0 + BASE_MM}mm" x2="100%" y2="{y0 + BASE_MM}mm" class="g"/>')
-        out.append(f'<text x="{w * EXAMPLE_COLS / 2:.3f}%" y="{y0 + BASE_MM}mm" text-anchor="middle" '
-                   f'style="font:{size:.2f}mm {FONT}">{_h.escape(letter)}</text>')
+    """Contenu d'un encadré (une ligne) : 3 lignes guides (trait fin, pointillé, trait fin) et un modèle gris de la lettre
+    au début, à la bonne taille. Unités en mm : à l'échelle de la feuille A4."""
+    size = 10 / 0.72 if letter.isupper() else 5 / 0.53           # taille de police (mm) pour 10 mm ou 5 mm de haut
+    out = [f'<line x1="{EX_MM}mm" y1="0" x2="{EX_MM}mm" y2="100%" class="cv ex"/>']
+    for y, cls in ((TOP_MM, "g"), (MID_MM, "g m"), (BASE_MM, "g")):
+        out.append(f'<line x1="0" y1="{y}mm" x2="100%" y2="{y}mm" class="{cls}"/>')
+    out.append(f'<text x="{EX_MM / 2}mm" y="{BASE_MM}mm" text-anchor="middle" style="font:{size:.2f}mm {FONT}">{_h.escape(letter)}</text>')
     return f'<svg class="calg" width="100%" height="100%">{"".join(out)}</svg>'
 
 
-def exercise(letter: str) -> Exercise:
+def exercises(letter: str) -> list[Exercise]:
+    """Deux lignes pour une lettre : la première porte le modèle et la consigne, la seconde suit directement."""
     kind = "majuscule" if letter.isupper() else "minuscule"
-    html = (f'<span class="cl"><b class="model">{_h.escape(letter)}</b>'
-            f'<span class="ct">{kind.capitalize()} <b>{_h.escape(letter)}</b>, {REPS} fois : '
+    head = (f'<span class="cl"><b class="model">{_h.escape(letter)}</b>'
+            f'<span class="ct">{kind.capitalize()} <b>{_h.escape(letter)}</b>, {REPS} fois ({LINES} lignes de {PER_LINE}) : '
             f'{"de la ligne du haut à la ligne de base (10 mm)" if letter.isupper() else "du pointillé à la ligne de base (5 mm)"}.</span></span>')
-    return Exercise(html=html, answer=letter * REPS, kind="cal")
+    return [Exercise(html=head if k == 0 else "", answer=letter * PER_LINE, kind="cal" if k == 0 else "cal2")
+            for k in range(LINES)]
 
 
 class CalSheet(Sheet):
@@ -90,8 +83,9 @@ def build_sheet(level: str, number: int) -> Sheet:
     if level not in LEVELS:
         raise NotImplementedError(f"Calligraphie : niveau {level} non prévu")
     letters = letters_of(number)
-    exs = [exercise(x) for x in letters]
-    return CalSheet(level, number, _title(letters), "cal", TS[0], TS[1], exs[:3], exs[3:], subject="calli", approach="cal")
+    exs = [e for x in letters for e in exercises(x)]
+    cut = 3 * LINES                                      # 3 lettres au recto, 2 au verso
+    return CalSheet(level, number, _title(letters), "cal", TS[0], TS[1], exs[:cut], exs[cut:], subject="calli", approach="cal")
 
 
 def render_page(sheet: Sheet, side: str = "a", show_answers: bool = False, wrong: set[int] | None = None,

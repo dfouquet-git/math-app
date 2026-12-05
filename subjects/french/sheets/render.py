@@ -31,28 +31,30 @@ FRENCH_CSS = """
  background-image:repeating-linear-gradient(to bottom,transparent 0,transparent 45px,#cbd5e1 45px,#cbd5e1 46px)}
 .page.frn .ex.dict .ans.side{font-size:13px;font-weight:600;line-height:1.25;width:118px}
 .page.frn .ex.dict .ans:not(.side){display:block;font-size:17px;margin:6px 0 0}
-.page.frn .ex.cal{display:block;min-height:calc(36mm + 44px);margin-bottom:6px}
-.page.frn .ex.cal .no{display:none}
+.page.frn .ex.cal,.page.frn .ex.cal2{display:block;margin-bottom:6px}
+.page.frn .ex.cal2{margin-top:-2px;margin-bottom:16px}
+.page.frn .ex.cal2 .q{display:none}
+.page.frn .ex.cal .no,.page.frn .ex.cal2 .no{display:none}
 .page.frn .ex.cal .q{max-width:none;display:block;padding:0 0 2px}
 .cl .model{display:inline-block;min-width:46px;font:600 40px/1 "Century Gothic","Trebuchet MS",Arial,sans-serif;color:#0a3d6b;
  vertical-align:middle;margin-right:12px}
 .cl .ct{color:#475569;font-size:14px;vertical-align:middle}
-/* calligraphie : 2 rangées de 18 mm ; lignes guides dessinées en SVG (voir subjects/french/calligraphy.py) */
-.page.frn .ex.cal .abox{position:relative;right:auto;bottom:auto;width:100%;height:36mm;margin-top:2px;background:#fff}
+/* calligraphie : un encadré de 18 mm par ligne ; lignes guides dessinées en SVG (voir subjects/french/calligraphy.py) */
+.page.frn .ex.cal .abox,.page.frn .ex.cal2 .abox{position:relative;right:auto;bottom:auto;width:100%;height:18mm;margin-top:2px;background:#fff}
 .calg{position:absolute;inset:0;pointer-events:none;overflow:visible}
 .calg line{stroke-width:1}
 .calg .cv{stroke:#cbd5e1}.calg .cv.ex{stroke:#94a3b8;stroke-width:1.5}
 .calg .rw{stroke:#64748b;stroke-width:1.2}
 .calg .g{stroke:#475569;stroke-width:.8}.calg .g.m{stroke-dasharray:3 3;stroke:#64748b}
 .calg text{fill:#94a3b8}
-.page.frn .ex.cal .abox::before{display:none}
+.page.frn .ex.cal .abox::before,.page.frn .ex.cal2 .abox::before{display:none}
 """
 CSS = MATH_CSS + FRENCH_CSS
 INSTR = {"conj": "Écris le verbe au temps demandé.", "conj_mix": "Écris le verbe au temps demandé.",
          "gram": "Écris le mot demandé : accorde-le ou conjugue-le.", "hom": "Écris le bon mot parmi ceux de la parenthèse.",
          "mix": "Écris le mot demandé dans l'encadré.", "dictee_trous": "Écris le verbe au temps demandé.",
          "dictee": "Écoute chaque phrase avec le bouton 🔊 de la barre d'outils, puis écris-la en entier.",
-         "cal": "Calligraphie : écris chaque lettre 20 fois, une par case, en suivant les lignes guides et le modèle gris."}
+         "cal": "Calligraphie : écris chaque lettre 20 fois, 10 par ligne, en suivant les lignes guides et le modèle gris."}
 
 
 def render_document(sheets: list[Sheet], show_answers: bool = False) -> str:
@@ -70,11 +72,11 @@ def render_page(sheet: Sheet, side: str = "a", show_answers: bool = False, wrong
     wrong = wrong or set()
     rows = []
     for i, ex in enumerate(exs, 1):
-        cls = {"dictee": "ex dict", "cal": "ex cal"}.get(ex.kind, "ex") + (" wrong" if i in wrong else "")
+        cls = {"dictee": "ex dict", "cal": "ex cal", "cal2": "ex cal2"}.get(ex.kind, "ex") + (" wrong" if i in wrong else "")
         shown = _h.escape(ex.answer + (f"  ({' / '.join(ex.alternatives)})" if ex.alternatives else ""))
         ans = f'<span class="ans{" side" if answers_in_margin else ""}">{shown}</span>' if show_answers else ""
         inbox, margin = ("", ans) if answers_in_margin else (ans, "")
-        if ex.kind == "cal":                                   # calligraphie : lignes guides et modèle dans l'encadré
+        if ex.kind in ("cal", "cal2"):                         # calligraphie : lignes guides et modèle dans l'encadré
             from ..calligraphy import guides_svg
             inbox, margin = guides_svg(ex.answer[:1]), ""
         rows.append(f'<div class="{cls}" data-no="{i}"><div class="no">({i})</div>'
