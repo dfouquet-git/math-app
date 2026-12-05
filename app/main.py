@@ -41,8 +41,8 @@ def login_screen():
         st.title("monKu : première configuration")
         st.caption("Créez le compte administrateur.")
         with st.form("setup"):
-            u = st.text_input("Identifiant admin", "admin")
-            p = st.text_input("Mot de passe (6+ caractères)", type="password")
+            u = st.text_input("Identifiant admin", "admin", autocomplete="username")
+            p = st.text_input("Mot de passe (6+ caractères)", type="password", autocomplete="new-password")
             if st.form_submit_button("Créer le compte admin", type="primary"):
                 try:
                     auth.create_user(u, p, "Admin", role="admin")
@@ -52,8 +52,10 @@ def login_screen():
         return
     st.title("monKu")
     with st.form("login"):
-        u = st.text_input("Identifiant")
-        p = st.text_input("Mot de passe", type="password")
+        # « current-password » : c'est une connexion, pas une inscription -> les gestionnaires de mots de passe proposent
+        # le mot de passe enregistré au lieu d'en générer un nouveau (le menu du générateur cachait le bouton)
+        u = st.text_input("Identifiant", autocomplete="username")
+        p = st.text_input("Mot de passe", type="password", autocomplete="current-password")
         if st.form_submit_button("Se connecter", type="primary"):
             try:
                 row = auth.authenticate(u, p)
