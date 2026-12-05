@@ -472,3 +472,15 @@ def test_calligraphy_supplement_flow_and_ocr_learning(env, tmp_path, monkeypatch
     service.regrade(a["id"], {"a": [], "b": []})                                   # réévaluée juste : réapprise sans doublon
     lines2 = [json.loads(x) for x in (tmp_path / "letters.jsonl").read_text(encoding="utf-8").splitlines()]
     assert len(lines2) > len(lines) and {x["label"] for x in lines2} == {"a", "b"}
+
+
+def test_calligraphy_school_font_embedded():
+    """La police scolaire (sous-ensemble d'Andika, renommé) est intégrée aux feuilles de calligraphie seulement."""
+    import subjects
+    from subjects.french import calligraphy as cal
+    assert cal.FONT_FILE.exists() and cal.FONT_FILE.stat().st_size < 60_000
+    css = subjects.get("calli").css
+    assert "@font-face" in css and "data:font/woff;base64," in css and cal.FAMILY in css
+    assert "@font-face" not in subjects.get("french").css and "@font-face" not in subjects.get("math").css
+    assert cal.FAMILY in cal.guides_svg("a") and "@font-face" in cal.render_document([cal.build_sheet("P5", 1)])
+    assert (cal.FONT_FILE.parent / "OFL.txt").exists()

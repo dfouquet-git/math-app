@@ -47,9 +47,8 @@ def get(key: str = "math") -> Subject:
                        r.render_page, r.CSS, lambda level, n: f"{level}{n}", r.render_document)
     if key == "calli":                   # supplément de français, choisi par l'admin, numérotation à part (P5-C1…)
         from .french import calligraphy as c
-        from .french.sheets import render as r
         return Subject("calli", "Calligraphie", "✍️", c.LEVELS, c.SHEETS_PER_LEVEL, c.build_sheet, c.block_of,
-                       c.sheets_per_day, c.render_page, r.CSS, c.sheet_code, c.render_document)
+                       c.sheets_per_day, c.render_page, c.css(), c.sheet_code, c.render_document)
     raise KeyError(key)
 
 

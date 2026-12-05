@@ -8,7 +8,10 @@ Les lignes validées justes servent aussi à l'entraînement de l'OCR des lettre
 et chaque lettre est étiquetée avec la lettre demandée (voir ocr/grading_text.harvest_calli)."""
 from __future__ import annotations
 
+import base64
 import html as _h
+from functools import lru_cache
+from pathlib import Path
 
 from .generators.base import Exercise
 from .sheets.builder import Sheet
@@ -25,9 +28,30 @@ EX_MM = 16                              # largeur réservée au modèle gris au 
 # espacées de 5 mm. Majuscules : 10 mm (haut -> base) ; minuscules : 5 mm (milieu -> base).
 ROW_MM = 18                             # hauteur d'un encadré : 3 mm au-dessus, 10 mm de lettre, 5 mm pour les jambages
 TOP_MM, MID_MM, BASE_MM = 3, 8, 13
-# Century Gothic : hauteur des majuscules ~0,72 em, des minuscules (x) ~0,53 em
-FONT = "'Century Gothic', 'Trebuchet MS', Arial, sans-serif"   # même police et même graisse que le modèle du titre (« a » scolaire)
+# Police scolaire intégrée à la page (« a » à une seule boucle sur tous les appareils, même sans Century Gothic) :
+# sous-ensemble d'Andika Bold (SIL, licence OFL), voir scripts/police_ecole.py. Majuscules 0,713 em, minuscules 0,50 em.
+FONT_FILE = Path(__file__).resolve().parents[2] / "assets" / "fonts" / "MonkuEcole-Bold.woff"
+FAMILY = "monKu Ecole"
+FONT = f"'{FAMILY}', 'Century Gothic', 'Trebuchet MS', Arial, sans-serif"
+CAP_EM, X_EM = 0.713, 0.50
 TS = (8, 12)                            # temps standard (min)
+
+
+@lru_cache(maxsize=1)
+def font_css() -> str:
+    """@font-face de la police scolaire (intégrée en base64 : l'iframe du canevas et les feuilles imprimées n'ont
+    pas besoin d'un serveur de fichiers) + le modèle du titre dans cette police."""
+    face = ""
+    if FONT_FILE.exists():
+        b64 = base64.b64encode(FONT_FILE.read_bytes()).decode()
+        face = (f"@font-face{{font-family:'{FAMILY}';font-weight:600 700;font-display:block;"
+                f"src:url(data:font/woff;base64,{b64}) format('woff')}}")
+    return face + f".cl .model{{font-family:{FONT}}}"
+
+
+def css() -> str:
+    from .sheets.render import CSS
+    return CSS + font_css()
 
 
 def sheet_code(level: str, number: int) -> str:
@@ -55,7 +79,7 @@ def sheets_per_day(ts_min: int, ts_max: int, target_minutes: float = 12.5) -> in
 def guides_svg(letter: str) -> str:
     """Contenu d'un encadré (une ligne) : 3 lignes guides (trait fin, pointillé, trait fin) et un modèle gris de la lettre
     au début, à la bonne taille. Unités en mm : à l'échelle de la feuille A4."""
-    size = 10 / 0.72 if letter.isupper() else 5 / 0.53           # taille de police (mm) pour 10 mm ou 5 mm de haut
+    size = 10 / CAP_EM if letter.isupper() else 5 / X_EM          # taille de police (mm) pour 10 mm ou 5 mm de haut
     out = [f'<line x1="{EX_MM}mm" y1="0" x2="{EX_MM}mm" y2="100%" class="cv ex"/>']
     for y, cls in ((TOP_MM, "g"), (MID_MM, "g m"), (BASE_MM, "g")):
         out.append(f'<line x1="0" y1="{y}mm" x2="100%" y2="{y}mm" class="{cls}"/>')
@@ -95,6 +119,5 @@ def render_page(sheet: Sheet, side: str = "a", show_answers: bool = False, wrong
 
 
 def render_document(sheets: list[Sheet], show_answers: bool = False) -> str:
-    from .sheets.render import CSS
     pages = [render_page(s, side) for s in sheets for side in ("a", "b")]
-    return f"<!doctype html><meta charset='utf-8'><style>{CSS}@media screen{{.page{{margin:0 auto 18px}}}}</style>{''.join(pages)}"
+    return f"<!doctype html><meta charset='utf-8'><style>{css()}@media screen{{.page{{margin:0 auto 18px}}}}</style>{''.join(pages)}"
