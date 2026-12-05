@@ -72,3 +72,13 @@ if "_bk" in st.session_state:
     st.download_button(f"⬇️ Télécharger ({len(data) // 1024} Ko)", data,
                        file_name=f"monku_{db.now().replace(':', '').replace('-', '')}.json.gz", mime="application/gzip")
     st.caption(" · ".join(f"{t} : {n}" for t, n in cnt.items()))
+
+st.divider()
+st.subheader("🏷️ Version en service")
+from core import version  # noqa: E402
+_v = version.current()
+st.markdown(f"**{_v.label()}**" + (f" — {_v.subject}" if _v.subject else "")
+            + (f"  \nBranche `{_v.branch}`" if _v.branch else ""))
+st.caption(f"Serveur démarré le {version.when(version.STARTED)}. "
+           "Compare avec `git log --oneline -1` sur ton poste : si le commit diffère quelques minutes après un push, "
+           "redémarre l'app (Manage app → ⋮ → Reboot app).")
