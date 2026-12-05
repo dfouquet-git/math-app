@@ -91,3 +91,17 @@ def test_login_lockout():
     for _ in range(auth.MAX_FAILS - 1):                                         # identifiant inconnu : compté aussi
         auth.authenticate("inconnu", "x")
     assert db.q1("SELECT n FROM login_fails WHERE username='inconnu'")["n"] == auth.MAX_FAILS - 1
+
+
+def test_local_settings_file(tmp_path, monkeypatch):
+    """monku.local.env : CLÉ=valeur, commentaires, guillemets ; une variable déjà définie l'emporte."""
+    from core import settings
+    f = tmp_path / "monku.local.env"
+    f.write_text("# commentaire\nMONKU_DIR=C:/chemin/projet\nMONKU_BACKUP_DIR=\"D:/sauv\"\nVIDE=\nMONKU_PORT=9000\n",
+                 encoding="utf-8")
+    assert settings.read(f) == {"MONKU_DIR": "C:/chemin/projet", "MONKU_BACKUP_DIR": "D:/sauv", "MONKU_PORT": "9000"}
+    monkeypatch.setenv("MONKU_PORT", "8600")
+    monkeypatch.delenv("MONKU_BACKUP_DIR", raising=False)
+    settings.load(f)
+    import os
+    assert os.environ["MONKU_PORT"] == "8600" and os.environ["MONKU_BACKUP_DIR"] == "D:/sauv"

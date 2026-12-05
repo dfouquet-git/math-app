@@ -23,6 +23,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 import verifier  # noqa: E402
+from core import settings  # noqa: E402,F401  (monku.local.env : MONKU_PORT…)
 
 PREFERRED = int(os.environ.get("MONKU_PORT") or 8512)
 RANGE = range(PREFERRED, PREFERRED + 15)

@@ -9,3 +9,7 @@ backups/
 input/
 .streamlit/secrets.toml
 sauvegarde.ps1
+
+# Paramètres et outils propres à chaque poste (chemins locaux)
+monku.local.env
+.claude/launch.json
