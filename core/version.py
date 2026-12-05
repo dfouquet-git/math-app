@@ -1,7 +1,9 @@
 """Version du code en service : commit git, sa date et son message, et l'heure de démarrage du serveur.
 
 Sert à vérifier qu'un déploiement (Streamlit Cloud redéploie à chaque push sur main) tourne bien sur le dernier commit :
-à comparer avec `git log --oneline -1` sur le poste. Lu une fois par processus.
+à comparer avec `git log --oneline -1` sur le poste. Relu à chaque appel (quelques dizaines de ms) : si Cloud tire le
+nouveau code sans redémarrer le processus, on voit le commit réellement présent ; l'heure de démarrage, elle, ne change
+pas, ce qui montre que le serveur tourne encore depuis l'ancien démarrage.
 
 Ordre : commande git ; à défaut, lecture directe de .git (HEAD, refs, packed-refs : identifiant seulement)."""
 from __future__ import annotations
@@ -9,7 +11,6 @@ from __future__ import annotations
 import subprocess
 from dataclasses import dataclass
 from datetime import datetime, timezone
-from functools import lru_cache
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -76,7 +77,6 @@ def _from_files(git_dir: Path) -> Version:
     return Version(branch=branch)
 
 
-@lru_cache(maxsize=1)
 def current() -> Version:
     try:
         return _from_git()
