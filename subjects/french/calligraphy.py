@@ -26,7 +26,7 @@ EX_MM = 16                              # largeur réservée au modèle gris au 
 ROW_MM = 18                             # hauteur d'un encadré : 3 mm au-dessus, 10 mm de lettre, 5 mm pour les jambages
 TOP_MM, MID_MM, BASE_MM = 3, 8, 13
 # Century Gothic : hauteur des majuscules ~0,72 em, des minuscules (x) ~0,53 em
-FONT = "'Century Gothic', 'Trebuchet MS', Arial, sans-serif"   # même police que le modèle du titre (« a » scolaire)
+FONT = "'Century Gothic', 'Trebuchet MS', Arial, sans-serif"   # même police et même graisse que le modèle du titre (« a » scolaire)
 TS = (8, 12)                            # temps standard (min)
 
 
@@ -59,7 +59,7 @@ def guides_svg(letter: str) -> str:
     out = [f'<line x1="{EX_MM}mm" y1="0" x2="{EX_MM}mm" y2="100%" class="cv ex"/>']
     for y, cls in ((TOP_MM, "g"), (MID_MM, "g m"), (BASE_MM, "g")):
         out.append(f'<line x1="0" y1="{y}mm" x2="100%" y2="{y}mm" class="{cls}"/>')
-    out.append(f'<text x="{EX_MM / 2}mm" y="{BASE_MM}mm" text-anchor="middle" style="font:{size:.2f}mm {FONT}">{_h.escape(letter)}</text>')
+    out.append(f'<text x="{EX_MM / 2}mm" y="{BASE_MM}mm" text-anchor="middle" style="font:600 {size:.2f}mm {FONT}">{_h.escape(letter)}</text>')
     return f'<svg class="calg" width="100%" height="100%">{"".join(out)}</svg>'
 
 
