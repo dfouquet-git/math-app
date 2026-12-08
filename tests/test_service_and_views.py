@@ -559,3 +559,16 @@ def test_journal_entries_hide_redos_keep_first_score(env):
     service.submit_main(service.user(uid), "E", 1, 300, {})                  # même feuille refaite (temps trop long)
     service.grade(service.pending_grading()[0]["id"], {"a": [], "b": []})
     assert entries() == [(1, 70, True), (1, 100, True)]
+
+
+def test_lists_do_not_download_handwriting(env):
+    """Les listes ne lisent pas l'écriture (transfert limité sur Neon) ; attempt() la lit une seule fois."""
+    uid, service = env
+    service.submit_main(service.user(uid), "E", 1, 300, {"a": [[[1, 2, 0, 0.5]]]})
+    for rows in (service.history(uid), service.history(uid, "math"), service.pending_grading(),
+                 service.main_attempts_on(uid, service.today())):
+        assert rows and "strokes" not in rows[0].keys()
+    a = service.attempt(rows[0]["id"])
+    assert "[1,2," in a["strokes"] and a["display_name"] == "Eleve"
+    service.grade(a["id"], {"a": [1], "b": []})
+    assert service.attempt(a["id"])["status"] == "graded" and "strokes" not in service.pending_redos(uid)[0].keys()

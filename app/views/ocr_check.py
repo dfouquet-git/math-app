@@ -22,8 +22,8 @@ def chip(txt):
 
 
 with t1:
-    rows = [r for r in db.q("SELECT a.*, u.display_name FROM attempts a JOIN users u ON u.id=a.user_id "
-                            "WHERE a.subject != 'calli' ORDER BY a.id DESC LIMIT 60") if '"_zones"' in r["strokes"]]
+    rows = db.q(f"SELECT {service.LIGHT_A}, u.display_name FROM attempts a JOIN users u ON u.id=a.user_id "
+                "WHERE a.subject != 'calli' AND a.strokes LIKE '%\"_zones\"%' ORDER BY a.id DESC LIMIT 60")
     if not rows:
         st.info("Aucune feuille avec écriture enregistrée pour l'instant.")
     else:
@@ -31,7 +31,7 @@ with t1:
         pick_id = st.selectbox("Tentative", list(by_id), format_func=lambda i: (lambda r: (
             f"#{r['id']} · {r['display_name']} · {subjects.code(r['subject'], r['level'], r['sheet'])} · {r['day']} · "
             f"{'reprise' if r['kind'] == 'redo' else 'feuille'} · {r['status']}"))(by_id[i]))
-        pick = by_id[pick_id]
+        pick = service.attempt(pick_id)
         # français : un exercice écrit que l'admin n'a pas marqué faux est juste -> sa lecture réelle est la bonne réponse
         # (déjà validée, et apprise par l'OCR). On le fait une fois par feuille, avant d'afficher les cases.
         if pick["status"] == "graded" and pick["subject"] != "math" and not st.session_state.get(f"autoconf{pick_id}"):
@@ -123,37 +123,39 @@ with t2:
 with t3:
     st.write("Compare l'OCR actuel à vos validations manuelles (voir `python -m ocr.evaluate`).")
     allr = st.checkbox("Inclure aussi les tentatives d'entraînement (optimiste)", False)
-    s = evaluate.evaluate(db.q("SELECT * FROM attempts ORDER BY id"), holdout_only=not allr)
-    if not s["n"]:
-        st.info("Pas encore de feuilles validées à la main (une sur cinq sert de jeu de mesure).")
-    else:
-        m = st.columns(4)
-        m[0].metric("Lecture exacte (objectif ≥ 95 %)", f"{100 * s['read_ok'] / max(1, s['correct']):.1f} %")
-        m[1].metric("Fausses acceptations", s["false_accept"])
-        m[2].metric("Fausses erreurs", s["false_error"])
-        m[3].metric("Automatisation", f"{100 * (s['n'] - s['undecided']) / s['n']:.0f} %")
-        st.dataframe([{"Type": k, "Lus": f"{a}/{b}", "%": round(100 * a / b)} for k, (a, b) in sorted(s["by_kind"].items())],
-                     hide_index=True)
-        if s["bad"]:
-            st.write("Désaccords :")
-            st.dataframe([{"Tentative": b[0], "N°": f"{b[1]}{b[2]}", "Problème": b[3], "Attendu": b[4], "Lu": b[5],
-                           "Conf.": round(b[6], 2)} for b in s["bad"][:50]], hide_index=True)
+    if st.button("Lancer la mesure (chiffres)", help="Télécharge toutes les écritures : à faire de temps en temps."):
+        s = evaluate.evaluate(db.q("SELECT * FROM attempts ORDER BY id"), holdout_only=not allr)
+        if not s["n"]:
+            st.info("Pas encore de feuilles validées à la main (une sur cinq sert de jeu de mesure).")
+        else:
+            m = st.columns(4)
+            m[0].metric("Lecture exacte (objectif ≥ 95 %)", f"{100 * s['read_ok'] / max(1, s['correct']):.1f} %")
+            m[1].metric("Fausses acceptations", s["false_accept"])
+            m[2].metric("Fausses erreurs", s["false_error"])
+            m[3].metric("Automatisation", f"{100 * (s['n'] - s['undecided']) / s['n']:.0f} %")
+            st.dataframe([{"Type": k, "Lus": f"{a}/{b}", "%": round(100 * a / b)} for k, (a, b) in sorted(s["by_kind"].items())],
+                         hide_index=True)
+            if s["bad"]:
+                st.write("Désaccords :")
+                st.dataframe([{"Tentative": b[0], "N°": f"{b[1]}{b[2]}", "Problème": b[3], "Attendu": b[4], "Lu": b[5],
+                               "Conf.": round(b[6], 2)} for b in s["bad"][:50]], hide_index=True)
 
 with t3:
     st.divider()
     st.subheader("Lettres (français)")
     from ocr import evaluate_text
     allt = st.checkbox("Inclure aussi les tentatives d'entraînement (optimiste)", False, key="all_text")
-    fs = evaluate_text.evaluate(db.q("SELECT * FROM attempts WHERE subject='french' ORDER BY id"), holdout_only=not allt)
-    if not fs["n"]:
-        st.info("Pas encore de feuilles de français validées à la main (une sur cinq sert de jeu de mesure). "
-                "Validez les lectures dans l'onglet « Feuilles réelles » : chaque lettre validée est apprise.")
-    else:
-        m = st.columns(4)
-        m[0].metric("Lecture exacte (objectif ≥ 95 %)", f"{100 * fs['read_exact'] / max(1, fs['correct']):.1f} %")
-        m[1].metric("Confirmées « ok »", f"{100 * fs['ok_correct'] / max(1, fs['correct']):.0f} %")
-        m[2].metric("Fausses acceptations", fs["false_ok"])
-        m[3].metric("Faux rouges", fs["false_bad"])
-        st.caption("Le rouge n'est affiché en validation que si la mesure est suffisante : au moins 100 réponses, très peu de "
-                   "fausses acceptations et de faux rouges. En attendant, une lecture douteuse reste jaune. "
-                   "Pour enregistrer la mesure : `python -m ocr.evaluate_text`.")
+    if st.button("Lancer la mesure (lettres)", help="Télécharge toutes les écritures du français."):
+        fs = evaluate_text.evaluate(db.q("SELECT * FROM attempts WHERE subject='french' ORDER BY id"), holdout_only=not allt)
+        if not fs["n"]:
+            st.info("Pas encore de feuilles de français validées à la main (une sur cinq sert de jeu de mesure). "
+                    "Validez les lectures dans l'onglet « Feuilles réelles » : chaque lettre validée est apprise.")
+        else:
+            m = st.columns(4)
+            m[0].metric("Lecture exacte (objectif ≥ 95 %)", f"{100 * fs['read_exact'] / max(1, fs['correct']):.1f} %")
+            m[1].metric("Confirmées « ok »", f"{100 * fs['ok_correct'] / max(1, fs['correct']):.0f} %")
+            m[2].metric("Fausses acceptations", fs["false_ok"])
+            m[3].metric("Faux rouges", fs["false_bad"])
+            st.caption("Le rouge n'est affiché en validation que si la mesure est suffisante : au moins 100 réponses, très peu de "
+                       "fausses acceptations et de faux rouges. En attendant, une lecture douteuse reste jaune. "
+                       "Pour enregistrer la mesure : `python -m ocr.evaluate_text`.")

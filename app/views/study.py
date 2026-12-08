@@ -19,7 +19,7 @@ redos = service.pending_redos(u["id"], subject)
 if redos:
     if not st.session_state.get("redo_mode"):       # les corrections se lancent depuis l'accueil
         st.switch_page("views/home.py")
-    parent = redos[0]
+    parent = service.attempt(redos[0]["id"])
     sheet = subjects.sheet_for(parent)
     wrong = json.loads(parent["wrong"])
     tri = json.loads(parent["tri"] or "{}")

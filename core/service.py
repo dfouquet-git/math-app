@@ -10,6 +10,31 @@ from .progression import go_back, judge_day, score_from_errors
 import subjects
 
 
+# Colonnes des listes. L'écriture (strokes, ~300 Ko par feuille) n'en fait pas partie : la télécharger pour de simples
+# listes avait épuisé le transfert mensuel de Neon. Elle se lit feuille par feuille avec attempt().
+COLUMNS = ("id", "user_id", "level", "sheet", "kind", "parent_id", "day", "seconds", "status", "wrong", "score",
+           "needs_redo", "redone_by", "only", "created_at", "tri", "subject", "auto")
+LIGHT = ", ".join(COLUMNS)
+LIGHT_A = ", ".join(f"a.{c}" for c in COLUMNS)
+
+_strokes: dict[tuple, str] = {}       # l'écriture d'une feuille remise ne change jamais : gardée en mémoire
+_STROKES_MAX = 100
+
+
+def attempt(attempt_id: int) -> dict | None:
+    """Une tentative complète (avec l'écriture, la correction au stylet et la lecture OCR)."""
+    row = db.q1(f"SELECT {LIGHT_A}, a.marks_ink, u.display_name FROM attempts a "
+                "JOIN users u ON u.id=a.user_id WHERE a.id=?", attempt_id)
+    if row is None:
+        return None
+    key = (db.database_url() or str(db.db_path()), row["id"], row["user_id"], row["created_at"])
+    if key not in _strokes:
+        if len(_strokes) >= _STROKES_MAX:
+            _strokes.pop(next(iter(_strokes)))
+        _strokes[key] = db.q1("SELECT strokes FROM attempts WHERE id=?", attempt_id)["strokes"]
+    return {**dict(row), "strokes": _strokes[key]}
+
+
 def today() -> str:
     return clock.today().isoformat()
 
@@ -78,17 +103,17 @@ def user(uid: int, subject: str = "math") -> dict:
 def pending_redos(uid: int, subject: str | None = None):
     """Feuilles corrigées avec des erreurs que l'élève n'a pas encore refaites (d'une matière, ou de toutes)."""
     if subject:
-        return db.q("SELECT * FROM attempts WHERE user_id=? AND subject=? AND status='graded' AND needs_redo=1 "
+        return db.q(f"SELECT {LIGHT} FROM attempts WHERE user_id=? AND subject=? AND status='graded' AND needs_redo=1 "
                     "AND redone_by IS NULL ORDER BY id", uid, subject)
-    return db.q("SELECT * FROM attempts WHERE user_id=? AND status='graded' AND needs_redo=1 "
+    return db.q(f"SELECT {LIGHT} FROM attempts WHERE user_id=? AND status='graded' AND needs_redo=1 "
                 "AND redone_by IS NULL ORDER BY id", uid)
 
 
 def main_attempts_on(uid: int, day: str, subject: str | None = None):
     if subject:
-        return db.q("SELECT * FROM attempts WHERE user_id=? AND day=? AND kind='main' AND subject=? ORDER BY id",
+        return db.q(f"SELECT {LIGHT} FROM attempts WHERE user_id=? AND day=? AND kind='main' AND subject=? ORDER BY id",
                     uid, day, subject)
-    return db.q("SELECT * FROM attempts WHERE user_id=? AND day=? AND kind='main' ORDER BY id", uid, day)
+    return db.q(f"SELECT {LIGHT} FROM attempts WHERE user_id=? AND day=? AND kind='main' ORDER BY id", uid, day)
 
 
 def daily_target(u) -> int:
@@ -143,7 +168,7 @@ def auto_correct(attempt_id: int) -> str:
     l'admin (numéros faux pré-cochés, numéros incertains en pointillés). Retourne 'graded' | 'review' | 'manual'."""
     if os.environ.get("MATH_AUTO_GRADE", "0") != "1":
         return "manual"
-    a = db.q1("SELECT * FROM attempts WHERE id=?", attempt_id)
+    a = attempt(attempt_id)
     if a["subject"] != "math":                          # l'OCR automatique ne lit que les chiffres pour l'instant
         return "manual"
     try:
@@ -183,7 +208,7 @@ def grade(attempt_id: int, wrong: dict, learn: bool = True, tri: dict | None = N
     tri = {k: sorted(set(v) - set(wrong.get(k, []))) for k, v in (tri or {}).items()}
     tri = {k: v for k, v in tri.items() if v}
     n = sum(len(v) for v in wrong.values()) + sum(len(v) for v in tri.values())
-    a = db.q1("SELECT * FROM attempts WHERE id=?", attempt_id)
+    a = attempt(attempt_id)
     if learn and a["status"] == "pending":
         prop = json.loads(a["auto"]) if a["auto"] else {}
         prop["by"] = "admin"                       # vérité terrain pour la mesure de l'OCR (ocr/evaluate.py)
@@ -223,11 +248,11 @@ def score_chain(attempt_id: int | None) -> list[int]:
     """Notes successives d'une feuille : 1re correction, puis chaque reprise, jusqu'à la tentative donnée (comprise
     si elle est déjà notée). Ex. [80, 90, 100]."""
     chain: list[int] = []
-    cur = db.q1("SELECT * FROM attempts WHERE id=?", attempt_id) if attempt_id else None
+    cur = db.q1(f"SELECT {LIGHT} FROM attempts WHERE id=?", attempt_id) if attempt_id else None
     while cur:
         if cur["status"] == "graded" and cur["score"] is not None:
             chain.append(cur["score"])
-        cur = db.q1("SELECT * FROM attempts WHERE id=?", cur["parent_id"]) if cur["parent_id"] else None
+        cur = db.q1(f"SELECT {LIGHT} FROM attempts WHERE id=?", cur["parent_id"]) if cur["parent_id"] else None
     return chain[::-1]
 
 
@@ -259,14 +284,14 @@ def level_progress(u) -> dict:
 
 
 def pending_grading():
-    return db.q("SELECT a.*, u.display_name FROM attempts a JOIN users u ON u.id=a.user_id "
+    return db.q(f"SELECT {LIGHT_A}, u.display_name FROM attempts a JOIN users u ON u.id=a.user_id "
                 "WHERE a.status='pending' ORDER BY a.id")
 
 
 def history(uid: int, subject: str | None = None):
     if subject:
-        return db.q("SELECT * FROM attempts WHERE user_id=? AND subject=? ORDER BY day, id", uid, subject)
-    return db.q("SELECT * FROM attempts WHERE user_id=? ORDER BY day, id", uid)
+        return db.q(f"SELECT {LIGHT} FROM attempts WHERE user_id=? AND subject=? ORDER BY day, id", uid, subject)
+    return db.q(f"SELECT {LIGHT} FROM attempts WHERE user_id=? ORDER BY day, id", uid)
 
 
 def _range_label(items, subject: str = "math") -> str:
@@ -286,7 +311,7 @@ def last_corrections(uid: int, limit: int = 3, subject: str | None = None) -> li
     """Dernières études corrigées avec au moins une marque : numéro, réponse lue (texte), marque × ou △."""
     out = []
     q, args = ("AND subject=? ", (uid, subject, limit)) if subject else ("", (uid, limit))
-    for a in db.q("SELECT * FROM attempts WHERE user_id=? " + q + "AND status='graded' AND needs_redo=1 "
+    for a in db.q(f"SELECT {LIGHT} FROM attempts WHERE user_id=? " + q + "AND status='graded' AND needs_redo=1 "
                   "ORDER BY id DESC LIMIT ?", *args):
         wrong, tri = json.loads(a["wrong"]), json.loads(a["tri"] or "{}")
         read = (json.loads(a["auto"]).get("read") or {}) if a["auto"] else {}
@@ -321,7 +346,7 @@ def upcoming_label(u, extra: bool = False) -> str:
 def validate_readings(attempt_id: int, truth: dict) -> int:
     """Lectures manuscrit -> texte validées à la main (Contrôle OCR) : mémorisées et apprises par l'OCR.
     Ne touche ni à la note, ni aux × / △, ni aux corrections de l'élève. Retourne le nombre de chiffres appris."""
-    a = db.q1("SELECT * FROM attempts WHERE id=?", attempt_id)
+    a = attempt(attempt_id)
     prop = json.loads(a["auto"]) if a["auto"] else {}
     t = prop.setdefault("truth", {})
     for side, d in truth.items():
@@ -337,7 +362,7 @@ def confirm_correct_reads(attempt_id: int) -> int:
     """Feuille déjà notée : confirme les lectures OCR identiques à la bonne réponse sur les exercices justes.
     Retourne le nombre de lectures nouvellement confirmées."""
     confirmed_reads, merge_truth, learn_from = _ocr_tools(db.q1("SELECT subject FROM attempts WHERE id=?", attempt_id)["subject"])
-    a = db.q1("SELECT * FROM attempts WHERE id=?", attempt_id)
+    a = attempt(attempt_id)
     if a["status"] != "graded":
         return 0
     prop = json.loads(a["auto"]) if a["auto"] else {}
@@ -356,14 +381,14 @@ def regrade(attempt_id: int, wrong: dict, tri: dict | None = None, truth: dict |
             marks_ink: dict | None = None) -> None:
     """Corrige à la main la décision d'une tentative (en attente ou déjà notée), par ex. depuis « Contrôle OCR ».
     Si une feuille jusque-là sans erreur reçoit des erreurs, l'élève devra refaire ces numéros."""
-    a = db.q1("SELECT * FROM attempts WHERE id=?", attempt_id)
+    a = attempt(attempt_id)
     if truth:                                   # lectures validées à la main : mémorisées (et apprises par l'OCR)
         prop = json.loads(a["auto"]) if a["auto"] else {}
         t = prop.setdefault("truth", {})
         for side, d in truth.items():
             t.setdefault(side, {}).update(d)
         db.run("UPDATE attempts SET auto=? WHERE id=?", db.dumps(prop), attempt_id)
-        a = db.q1("SELECT * FROM attempts WHERE id=?", attempt_id)
+        a = attempt(attempt_id)
     if a["status"] == "pending":
         grade(attempt_id, wrong, tri=tri, marks_ink=marks_ink)
         return

@@ -8,15 +8,15 @@ from app.components import subject_switch
 from app.components.ink import ink_canvas
 from app.components.journal_table import journal_table
 from app.components.student_pick import viewed_student
-from core import db, service
+from core import service
 
 admin = st.session_state.get("role") == "admin"
 
 
 def viewer(attempt_id: int):
     """Feuille complétée en consultation seule : écriture, marques de correction et notes."""
-    a = db.q1("SELECT * FROM attempts WHERE id=? AND user_id=?", attempt_id, uid)
-    if not a:
+    a = service.attempt(attempt_id)
+    if not a or a["user_id"] != uid:
         st.query_params.clear()
         st.rerun()
     if st.button("← Retour au journal"):

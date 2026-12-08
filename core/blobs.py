@@ -7,6 +7,7 @@ Le disque de Streamlit Cloud est effacé à chaque redémarrage ; la base (Neon)
 Avec SQLite (usage local), les fichiers restent la seule source : rien n'est copié."""
 from __future__ import annotations
 
+import hashlib
 import sys
 from pathlib import Path
 
@@ -36,10 +37,12 @@ def restore(force: bool = False) -> list[str]:
         return []
     done = []
     for kind, path in files().items():
+        if not force and path.exists():              # comparer l'empreinte évite de retélécharger un fichier identique
+            here = hashlib.md5(path.read_text(encoding="utf-8").encode("utf-8")).hexdigest()
+            if db.q1("SELECT kind FROM blobs WHERE kind=? AND md5(content)=?", kind, here):
+                continue
         row = db.q1("SELECT content FROM blobs WHERE kind=?", kind)
         if row is None:
-            continue
-        if not force and path.exists() and path.read_text(encoding="utf-8") == row["content"]:
             continue
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(row["content"], encoding="utf-8")

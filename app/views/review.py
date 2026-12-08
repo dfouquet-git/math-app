@@ -9,7 +9,7 @@ from core import db, service
 st.title("✅ Validation manuelle")
 
 pending_ids = {r["id"] for r in service.pending_grading()}
-rows = db.q("SELECT a.*, u.display_name FROM attempts a JOIN users u ON u.id=a.user_id ORDER BY a.id DESC LIMIT 150")
+rows = db.q(f"SELECT {service.LIGHT_A}, u.display_name FROM attempts a JOIN users u ON u.id=a.user_id ORDER BY a.id DESC LIMIT 150")
 if not rows:
     st.info("Aucune étude pour l'instant.")
     st.stop()
@@ -38,7 +38,7 @@ def label(i: int) -> str:
 
 
 pick_id = st.selectbox("Étude à vérifier", list(by_id), format_func=label)
-a = by_id[pick_id]
+a = service.attempt(pick_id)
 is_pending = pick_id in pending_ids
 n_save = st.session_state.get("review_saves", 0)       # change la clé du composant après chaque enregistrement
 flash = st.session_state.pop("review_flash", "")
