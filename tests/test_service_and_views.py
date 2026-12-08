@@ -505,3 +505,42 @@ def test_today_uses_student_timezone(monkeypatch):
     assert clock.today(evening) == date(2026, 12, 7)
     monkeypatch.setattr(clock, "_browser_zone", lambda: "Europe/Paris")
     assert clock.today(evening) == date(2026, 12, 8)
+
+
+def test_admin_sees_student_journal_and_calendar(env):
+    from streamlit.testing.v1 import AppTest
+    from core import auth, db
+    uid, service = env
+    admin = auth.create_user("chef", "secret1", "Chef", role="admin")
+    db.run("UPDATE users SET subjects='math,french,calli' WHERE id=?", uid)
+    for subj in ("math", "french", "calli"):
+        u = service.user(uid, subj)
+        service.submit_main(u, u["level"], u["next_sheet"], 60, {})
+    pages = {}
+    for view in ("journal", "calendar_view"):
+        at = AppTest.from_file(str(ROOT / "app" / "views" / f"{view}.py"), default_timeout=30)
+        at.session_state["uid"], at.session_state["role"] = admin, "admin"
+        at.run()
+        assert not at.exception, [e.value for e in at.exception]
+        assert at.selectbox[0].value == uid
+        pages[view] = at
+    assert "Maths" in pages["journal"].title[0].value
+    html = " ".join(m.value for m in pages["calendar_view"].markdown)
+    assert all(f"title='{n}'" in html for n in ("Maths", "Français", "Calligraphie"))
+
+
+def test_admin_changes_student_avatar(env):
+    from streamlit.testing.v1 import AppTest
+    from core import auth, db
+    uid, service = env
+    admin = auth.create_user("chef", "secret1", "Chef", role="admin")
+    at = AppTest.from_file(str(ROOT / "app" / "views" / "admin.py"), default_timeout=30)
+    at.session_state["uid"], at.session_state["role"] = admin, "admin"
+    at.run()
+    at.selectbox(key=f"av{uid}").set_value("🏒")
+    at.button(key=f"sv{uid}").click().run()
+    assert not at.exception and db.q1("SELECT avatar FROM users WHERE id=?", uid)["avatar"] == "🏒"
+    home = AppTest.from_file(str(ROOT / "app" / "views" / "home.py"), default_timeout=30)
+    home.session_state["uid"], home.session_state["role"] = uid, "student"
+    home.run()
+    assert "🏒" in home.title[0].value

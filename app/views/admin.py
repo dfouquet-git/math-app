@@ -2,7 +2,7 @@ import streamlit as st
 import yaml
 
 import subjects
-from core import auth, db, service
+from core import auth, avatars, db, service
 from core.progression import LEVELS
 from subjects.math.sheets.builder import CURRICULUM
 
@@ -18,9 +18,11 @@ with st.expander("➕ Nouvel élève", expanded=not db.q("SELECT 1 FROM users WH
         lvl = c2.selectbox("Niveau de départ", LEVELS)
         sheet = st.number_input("Feuille de départ", 1, 200, 1, help="Points de départ du tableau : "
                                 + ", ".join(f"{k}: {v}" for k, v in start_points.items()))
+        avatar = st.selectbox("Image à côté du nom", list(avatars.AVATARS), format_func=avatars.label)
         if st.form_submit_button("Créer", type="primary"):
             try:
-                auth.create_user(username, pw, display, "student", lvl, int(sheet))
+                new_id = auth.create_user(username, pw, display, "student", lvl, int(sheet))
+                db.run("UPDATE users SET avatar=? WHERE id=?", avatar, new_id)
                 st.success("Élève créé.")
             except Exception as e:  # noqa: BLE001
                 st.error(f"Impossible de créer le compte : {e}")
@@ -28,10 +30,12 @@ with st.expander("➕ Nouvel élève", expanded=not db.q("SELECT 1 FROM users WH
 st.subheader("Élèves")
 students = db.q("SELECT * FROM users WHERE role='student' ORDER BY display_name")
 for s in students:
-    with st.expander(f"{s['display_name']} ({s['username']}) — " + " · ".join(
+    with st.expander(f"{avatars.of(s)} {s['display_name']} ({s['username']}) — " + " · ".join(
             f"{subjects.get(k).name} {subjects.code(k, service.progress_of(s['id'], k)['level'], service.progress_of(s['id'], k)['next_sheet'])}"
             for k in service.user_subjects(s["id"]))
                      + ("" if s["active"] else "  [désactivé]")):
+        avatar = st.selectbox("Image à côté du nom", list(avatars.AVATARS), format_func=avatars.label,
+                              index=list(avatars.AVATARS).index(avatars.of(s)), key=f"av{s['id']}")
         mine = service.user_subjects(s["id"])
         chosen = st.multiselect("Matières assignées", subjects.KEYS, default=mine, key=f"sb{s['id']}",
                                 format_func=lambda k: f"{subjects.get(k).icon} {subjects.get(k).name}")
@@ -47,7 +51,8 @@ for s in students:
             edits[key] = (lvl, int(nxt), pr)
         active = st.checkbox("Compte actif", bool(s["active"]), key=f"ac{s['id']}")
         if st.button("Enregistrer", key=f"sv{s['id']}"):
-            db.run("UPDATE users SET subjects=?, active=? WHERE id=?", ",".join(chosen) or "math", int(active), s["id"])
+            db.run("UPDATE users SET subjects=?, active=?, avatar=? WHERE id=?", ",".join(chosen) or "math", int(active),
+                   avatar, s["id"])
             for key, (lvl, nxt, pr) in edits.items():
                 service.set_progress(s["id"], key, level=lvl, next_sheet=nxt, start_sheet=min(pr["start_sheet"], nxt))
             st.success("Mis à jour.")

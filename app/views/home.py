@@ -4,11 +4,11 @@ import streamlit as st
 
 from app.components.home_widgets import encouragement, show_flame, show_ring
 from app.components import subject_switch
-from core import service
+from core import avatars, service
 
 subject = subject_switch.switch()
 u = service.user(st.session_state.uid, subject)
-st.title(f"Bonjour {u['display_name']} 👋")
+st.title(f"Bonjour {u['display_name']} {avatars.of(u)}")
 st.markdown(f"<div style='font-size:19px;color:#0a3d6b;margin:-6px 0 14px'>✨ {encouragement()}</div>", unsafe_allow_html=True)
 redos = service.pending_redos(u["id"], subject)
 done, target = service.sheets_done_today(u), service.daily_target(u)

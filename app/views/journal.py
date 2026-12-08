@@ -7,9 +7,10 @@ import subjects
 from app.components import subject_switch
 from app.components.ink import ink_canvas
 from app.components.journal_table import journal_table
+from app.components.student_pick import viewed_student
 from core import db, service
 
-uid = st.session_state.uid
+admin = st.session_state.get("role") == "admin"
 
 
 def viewer(attempt_id: int):
@@ -36,9 +37,17 @@ def viewer(attempt_id: int):
                marks_ink=json.loads(a["marks_ink"]) if a["marks_ink"] else None)
 
 
-subject = subject_switch.current()
+title = st.empty()
+uid = viewed_student()
+if admin:                                          # matières assignées, plus celles où l'élève a déjà travaillé
+    done = {r["subject"] for r in service.history(uid)}
+    keys = [k for k in subjects.KEYS if k in done or k in service.user_subjects(uid)]
+    subject = st.segmented_control("Matière", keys, default=keys[0], key=f"jsubj{uid}",
+                                   format_func=lambda k: f"{subjects.get(k).icon} {subjects.get(k).name}") or keys[0]
+else:
+    subject = subject_switch.current()
 spec = subjects.get(subject)
-st.title(f"📒 Journal d'étude · {spec.icon} {spec.name}")
+title.title(f"📒 Journal d'étude · {spec.icon} {spec.name}")
 open_id = st.query_params.get("open")
 if open_id and str(open_id).isdigit():
     viewer(int(open_id))
@@ -46,7 +55,7 @@ if open_id and str(open_id).isdigit():
 
 rows = service.history(uid, subject)
 if not rows:
-    st.info("Pas encore d'étude enregistrée.")
+    st.info("Pas encore d'étude enregistrée dans cette matière.")
     st.stop()
 levels = sorted({r["level"] for r in rows})
 me = service.user(uid, subject)
@@ -93,4 +102,5 @@ clicked = journal_table("".join(out), key=f"journal_{subject}_{lvl}")
 if clicked:
     st.query_params["open"] = str(clicked)
     st.rerun()
-st.caption("Touche une feuille pour la revoir avec ton écriture et les corrections (orange ↺ = reprise).")
+st.caption(("Touche une feuille pour la revoir avec l'écriture de l'élève" if admin else
+            "Touche une feuille pour la revoir avec ton écriture") + " et les corrections (orange ↺ = reprise).")

@@ -242,6 +242,7 @@ _MIGRATIONS = [
     ("attempts", "tri", "TEXT NOT NULL DEFAULT '{}'"),                # numéros justes mais pas assez réduits (△)
     ("attempts", "subject", "TEXT NOT NULL DEFAULT 'math'"),          # matière de la feuille : math ou french
     ("users", "subjects", "TEXT NOT NULL DEFAULT 'math'"),            # matières actives de l'élève
+    ("users", "avatar", "TEXT NOT NULL DEFAULT '👋'"),            # image à côté du nom (core/avatars.py)
     ("attempts", "marks_ink", "TEXT"),                                # correction au crayon rouge de l'admin
 ]
 

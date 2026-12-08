@@ -9,7 +9,7 @@ import streamlit as st  # noqa: E402
 import streamlit.components.v1 as components  # noqa: E402
 
 from app.components import session_store  # noqa: E402
-from core import auth, db  # noqa: E402
+from core import auth, avatars, db  # noqa: E402
 
 st.set_page_config(page_title="monKu", page_icon=str(ROOT / "assets" / "favicon.png"),
                    layout="wide", initial_sidebar_state="collapsed")
@@ -89,7 +89,7 @@ if not st.session_state.get("sidebar_closed"):
 
 with st.sidebar:
     me = db.q1("SELECT * FROM users WHERE id=?", st.session_state.uid)
-    st.write(f"**{me['display_name']}** ({'admin' if me['role'] == 'admin' else 'élève'})")
+    st.write(f"{avatars.of(me) if me['role'] != 'admin' else ''} **{me['display_name']}** ({'admin' if me['role'] == 'admin' else 'élève'})")
     if st.session_state.role != "admin":
         from app.components import subject_switch
         import subjects as _subjects
@@ -106,6 +106,8 @@ V = "views/"
 if st.session_state.role == "admin":
     pages = [st.Page(V + "admin.py", title="Administration", icon="🛠️", default=True),
              st.Page(V + "review.py", title="Validation", icon="✅"),
+             st.Page(V + "journal.py", title="Journaux des élèves", icon="📒"),
+             st.Page(V + "calendar_view.py", title="Calendriers des élèves", icon="📅"),
              st.Page(V + "answer_key.py", title="Corrigés", icon="📘"),
              st.Page(V + "ocr_check.py", title="Contrôle OCR", icon="🔎"),
              st.Page(V + "dashboard.py", title="Tableau de bord", icon="📈")]
