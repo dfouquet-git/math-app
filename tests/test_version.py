@@ -31,3 +31,17 @@ def test_label_and_when():
     d = datetime(2026, 12, 5, 16, 0, tzinfo=timezone.utc)
     assert "(UTC" in version.when(d)
     assert version.Version("abc1234", d, dirty=True).label().startswith("abc1234 (+ modifications locales) · 2026-12-0")
+
+
+def test_reload_forgets_stale_modules(tmp_path, monkeypatch):
+    import sys
+    import types
+    from core import reload
+    (tmp_path / "core").mkdir()
+    (tmp_path / "core" / "x.py").write_text("")
+    monkeypatch.setattr(sys, "modules", dict(sys.modules))
+    monkeypatch.setattr(sys, "_monku_stamp", None, raising=False)
+    sys.modules["core.vieux"] = types.ModuleType("core.vieux")
+    assert reload.refresh(tmp_path) and "core.vieux" not in sys.modules
+    sys.modules["core.vieux"] = types.ModuleType("core.vieux")
+    assert not reload.refresh(tmp_path) and "core.vieux" in sys.modules          # rien n'a changé

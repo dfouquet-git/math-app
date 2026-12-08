@@ -8,6 +8,10 @@ sys.path.insert(0, str(ROOT))
 import streamlit as st  # noqa: E402
 import streamlit.components.v1 as components  # noqa: E402
 
+from core import reload  # noqa: E402
+
+reload.refresh()          # code mis à jour sans redémarrage : à faire avant les autres imports du projet
+
 from app.components import session_store  # noqa: E402
 from core import auth, avatars, db  # noqa: E402
 
@@ -70,23 +74,12 @@ if "uid" not in st.session_state:
     row = auth.user_from_token(tok) if tok else None
     if row:
         st.session_state.uid, st.session_state.role, st.session_state.token = row["id"], row["role"], tok
+        st.rerun()                                     # affichage propre, sans l'élément de relecture
     else:
         if tok:                                        # jeton expiré ou révoqué : on l'oublie
             session_store.clear()
         login_screen()
         st.stop()
-if "token" in st.session_state:
-    session_store.save(st.session_state.token)
-
-if not st.session_state.get("sidebar_closed"):
-    # Streamlit mémorise l'état du menu dans le navigateur : on le referme une fois par session
-    st.session_state.sidebar_closed = True
-    components.html("""<script>
-    let n=0; const t=setInterval(()=>{ const d=window.parent.document, s=d.querySelector('section[data-testid="stSidebar"]');
-      const b=d.querySelector('[data-testid="stSidebar"] [data-testid="stSidebarCollapseButton"] button');
-      if(s&&b&&s.getAttribute('aria-expanded')==='true'){ b.click(); clearInterval(t); } if(++n>20) clearInterval(t); },150);
-    </script>""", height=0)
-
 with st.sidebar:
     me = db.q1("SELECT * FROM users WHERE id=?", st.session_state.uid)
     st.write(f"{avatars.of(me) if me['role'] != 'admin' else ''} **{me['display_name']}** ({'admin' if me['role'] == 'admin' else 'élève'})")
@@ -101,6 +94,18 @@ with st.sidebar:
         st.session_state.clear()
         st.session_state.logged_out = True
         st.rerun()
+    # Éléments invisibles placés ici, jamais dans la page : s'ils apparaissent ou disparaissent au-dessus du contenu,
+    # Streamlit recrée les blocs qui suivent (la fiche d'un élève se refermait au premier changement).
+    if "token" in st.session_state:
+        session_store.save(st.session_state.token)
+    if not st.session_state.get("sidebar_closed"):
+        # Streamlit mémorise l'état du menu dans le navigateur : on le referme une fois par session
+        st.session_state.sidebar_closed = True
+        components.html("""<script>
+        let n=0; const t=setInterval(()=>{ const d=window.parent.document, s=d.querySelector('section[data-testid="stSidebar"]');
+          const b=d.querySelector('[data-testid="stSidebar"] [data-testid="stSidebarCollapseButton"] button');
+          if(s&&b&&s.getAttribute('aria-expanded')==='true'){ b.click(); clearInterval(t); } if(++n>20) clearInterval(t); },150);
+        </script>""", height=0)
 
 V = "views/"
 if st.session_state.role == "admin":
