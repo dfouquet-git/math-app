@@ -105,3 +105,25 @@ def test_local_settings_file(tmp_path, monkeypatch):
     settings.load(f)
     import os
     assert os.environ["MONKU_PORT"] == "8600" and os.environ["MONKU_BACKUP_DIR"] == "D:/sauv"
+
+
+def test_pool_retries_and_is_shared(monkeypatch):
+    import sys
+
+    import psycopg2
+    from psycopg2 import pool
+
+    from core import db
+    calls = []
+
+    def fake(*a, **k):
+        calls.append(1)
+        if len(calls) < 3:
+            raise psycopg2.OperationalError("réveil")
+        return object()
+
+    monkeypatch.setattr(pool, "ThreadedConnectionPool", fake)
+    monkeypatch.setattr(db, "RETRY_WAITS", (0, 0, 0))
+    monkeypatch.setattr(db, "database_url", lambda: "postgresql://essai")
+    monkeypatch.setattr(sys, "_monku_pools", {}, raising=False)
+    assert db._get_pool() is db._get_pool() and len(calls) == 3

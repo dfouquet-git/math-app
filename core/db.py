@@ -7,6 +7,7 @@ import json
 import os
 import re
 import sqlite3
+import sys
 import threading
 import time
 from contextlib import contextmanager
@@ -126,19 +127,32 @@ def to_pg(sql: str) -> str:
     return "".join(out)
 
 
-_pool = None
 _pool_lock = threading.Lock()
 _last_used: dict[int, float] = {}
+RETRY_WAITS = (1, 3, 6)          # secondes : Neon met la base en veille, le réveil peut faire échouer le 1er essai
+
+
+def _connect_pool(url: str):
+    from psycopg2 import OperationalError, pool
+    for wait in (*RETRY_WAITS, None):
+        try:
+            return pool.ThreadedConnectionPool(1, 8, url, keepalives=1, keepalives_idle=30,
+                                               keepalives_interval=10, keepalives_count=3, connect_timeout=15)
+        except OperationalError:
+            if wait is None:
+                raise
+            time.sleep(wait)
 
 
 def _get_pool():
-    global _pool
+    """Un seul pool par processus, gardé sur `sys` : il survit au rechargement du code (core/reload.py) au lieu de
+    laisser des connexions ouvertes à chaque mise à jour."""
+    url = database_url()
     with _pool_lock:
-        if _pool is None:
-            from psycopg2 import pool
-            _pool = pool.ThreadedConnectionPool(1, 8, database_url(), keepalives=1, keepalives_idle=30,
-                                                keepalives_interval=10, keepalives_count=3, connect_timeout=15)
-        return _pool
+        pools = sys.__dict__.setdefault("_monku_pools", {})
+        if url not in pools:
+            pools[url] = _connect_pool(url)
+        return pools[url]
 
 
 def _checkout():

@@ -1,4 +1,5 @@
 """Point d'entrée Streamlit : `streamlit run app/main.py`."""
+import logging
 import sys
 from pathlib import Path
 
@@ -17,7 +18,12 @@ from core import auth, avatars, db  # noqa: E402
 
 st.set_page_config(page_title="monKu", page_icon=str(ROOT / "assets" / "favicon.png"),
                    layout="wide", initial_sidebar_state="collapsed")
-db.init()
+try:
+    db.init()
+except Exception:  # noqa: BLE001 - base injoignable : un message clair plutôt qu'une trace (détail dans les journaux)
+    logging.getLogger("monku").exception("Base de données injoignable")
+    st.error("La base de données ne répond pas pour l'instant. Attends une minute, puis actualise la page.")
+    st.stop()
 
 STYLE = """<style>
 .block-container{padding-top:2rem;max-width:1100px}
