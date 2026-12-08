@@ -84,7 +84,7 @@ def _th(token: str) -> str:
 
 
 def create_session(user_id: int) -> str:
-    """Jeton aléatoire gardé dans un cookie ; seul son empreinte est stockée."""
+    """Jeton aléatoire gardé par le navigateur ; seul son empreinte est stockée."""
     token = secrets.token_urlsafe(32)
     db.run("INSERT INTO sessions(token_hash,user_id,created_at) VALUES(?,?,?)", _th(token), user_id, db.now())
     return token

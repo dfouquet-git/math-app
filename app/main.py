@@ -8,6 +8,7 @@ sys.path.insert(0, str(ROOT))
 import streamlit as st  # noqa: E402
 import streamlit.components.v1 as components  # noqa: E402
 
+from app.components import session_store  # noqa: E402
 from core import auth, db  # noqa: E402
 
 st.set_page_config(page_title="monKu", page_icon=str(ROOT / "assets" / "favicon.png"),
@@ -21,16 +22,6 @@ div.stButton>button{border-radius:14px;font-weight:600}
 [data-testid="stSidebarCollapseButton"],[data-testid="stSidebarCollapseButton"] button{opacity:1!important;visibility:visible!important}
 </style>"""
 st.markdown(STYLE, unsafe_allow_html=True)
-
-
-COOKIE = "mathapp_session"
-
-
-def set_cookie(value: str, days: int = 30):
-    """Écrit le cookie de session côté navigateur (iframe même origine)."""
-    age = days * 86400 if value else 0
-    components.html(f"<script>window.parent.document.cookie='{COOKIE}={value}; path=/; max-age={age}; SameSite=Lax';</script>",
-                    height=0)
 
 
 def login_screen():
@@ -64,24 +55,28 @@ def login_screen():
                 return
             if row:
                 st.session_state.uid, st.session_state.role = row["id"], row["role"]
-                st.session_state.new_cookie = auth.create_session(row["id"])
+                st.session_state.token = auth.create_session(row["id"])
                 st.rerun()
             else:
                 st.error("Identifiant ou mot de passe incorrect.")
 
 
-if st.session_state.pop("clear_cookie", False):
-    set_cookie("")
+if st.session_state.pop("logged_out", False):
+    session_store.clear()
+    login_screen()
+    st.stop()
 if "uid" not in st.session_state:
-    tok = st.context.cookies.get(COOKIE)
+    tok = session_store.read()
     row = auth.user_from_token(tok) if tok else None
     if row:
-        st.session_state.uid, st.session_state.role = row["id"], row["role"]
+        st.session_state.uid, st.session_state.role, st.session_state.token = row["id"], row["role"], tok
     else:
+        if tok:                                        # jeton expiré ou révoqué : on l'oublie
+            session_store.clear()
         login_screen()
         st.stop()
-if "new_cookie" in st.session_state:
-    set_cookie(st.session_state.pop("new_cookie"))
+if "token" in st.session_state:
+    session_store.save(st.session_state.token)
 
 if not st.session_state.get("sidebar_closed"):
     # Streamlit mémorise l'état du menu dans le navigateur : on le referme une fois par session
@@ -101,11 +96,10 @@ with st.sidebar:
         _spec = _subjects.get(subject_switch.current())
         st.caption(f"Matière : {_spec.icon} {_spec.name}")
     if st.button("Se déconnecter"):
-        tok = st.context.cookies.get(COOKIE)
-        if tok:
-            auth.delete_session(tok)
+        if "token" in st.session_state:
+            auth.delete_session(st.session_state.token)
         st.session_state.clear()
-        st.session_state.clear_cookie = True
+        st.session_state.logged_out = True
         st.rerun()
 
 V = "views/"
