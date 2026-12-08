@@ -1,6 +1,7 @@
-streamlit>=1.40
+streamlit>=1.51
 sympy>=1.13
 pyyaml>=6
+tzdata
 pytest>=8
 scikit-learn
 scipy

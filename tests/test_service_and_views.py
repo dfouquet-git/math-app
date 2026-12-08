@@ -219,7 +219,7 @@ def test_journal_link_and_review_of_graded_attempts(env, role):
         at.run()
         assert not at.exception, (view, [e.value for e in at.exception])
         if view == "journal":                                  # un lien par feuille : ouvre la feuille complétée
-            assert "?open=" in at.markdown[-2].value or any("?open=" in m.value for m in at.markdown)
+            assert not any("href=" in m.value for m in at.markdown)   # pas de lien qui rechargerait la page
             at.query_params["open"] = str(service.history(uid)[0]["id"])
             at.run()
             assert not at.exception, [e.value for e in at.exception]
@@ -484,3 +484,24 @@ def test_calligraphy_school_font_embedded():
     assert "@font-face" not in subjects.get("french").css and "@font-face" not in subjects.get("math").css
     assert cal.FAMILY in cal.guides_svg("a") and "@font-face" in cal.render_document([cal.build_sheet("P5", 1)])
     assert (cal.FONT_FILE.parent / "OFL.txt").exists()
+
+
+def test_streak_counts_every_subject(env, monkeypatch):
+    from datetime import date, timedelta
+    uid, service = env
+    for k, subj in ((2, "math"), (1, "french"), (0, "calli")):
+        day = (date.today() - timedelta(days=k)).isoformat()
+        monkeypatch.setattr(service, "today", lambda d=day: d)
+        u = service.user(uid, subj)
+        service.submit_main(u, u["level"], u["next_sheet"], 60, {})
+    assert service.streak(uid, date.today().isoformat())["days"] == 3
+
+
+def test_today_uses_student_timezone(monkeypatch):
+    from datetime import date, datetime, timezone
+    from core import clock
+    monkeypatch.setenv("MONKU_TZ", "America/Toronto")
+    evening = datetime(2026, 12, 8, 1, 30, tzinfo=timezone.utc)      # 20 h 30 le 7 au Québec
+    assert clock.today(evening) == date(2026, 12, 7)
+    monkeypatch.setattr(clock, "_browser_zone", lambda: "Europe/Paris")
+    assert clock.today(evening) == date(2026, 12, 8)

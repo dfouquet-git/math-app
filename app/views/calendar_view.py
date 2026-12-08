@@ -3,12 +3,12 @@ from datetime import date
 
 import streamlit as st
 
-from core import service
+from core import clock, service
 
 st.title("📅 Calendrier")
 rows = service.history(st.session_state.uid)
 days = {r["day"] for r in rows}
-today = date.today()
+today = clock.today()
 if "cal" not in st.session_state:
     st.session_state.cal = (today.year, today.month)
 y, m = st.session_state.cal

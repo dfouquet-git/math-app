@@ -5,13 +5,13 @@ import json
 import os
 from datetime import date
 
-from . import db
+from . import clock, db
 from .progression import go_back, judge_day, score_from_errors
 import subjects
 
 
 def today() -> str:
-    return date.today().isoformat()
+    return clock.today().isoformat()
 
 
 def _ocr_tools(subject: str):
@@ -220,7 +220,7 @@ def streak(uid: int, ref: str | None = None) -> dict:
     pas encore étudié aujourd'hui, elle compte jusqu'à hier. -> {days, today (étudié aujourd'hui), best}"""
     from datetime import timedelta
     days = sorted({r["day"] for r in db.q("SELECT DISTINCT day FROM attempts WHERE user_id=?", uid)})
-    cur = date.fromisoformat(ref) if ref else date.today()
+    cur = date.fromisoformat(ref) if ref else clock.today()
     have = {date.fromisoformat(d) for d in days}
     studied_today = cur in have
     d = cur if studied_today else cur - timedelta(days=1)

@@ -145,6 +145,6 @@ ENCOURAGEMENTS = [
 
 def encouragement(today=None) -> str:
     """Phrase d'encouragement du jour : change chaque jour, même phrase toute la journée."""
-    from datetime import date
-    d = today or date.today()
+    from core import clock
+    d = today or clock.today()
     return ENCOURAGEMENTS[d.toordinal() % len(ENCOURAGEMENTS)]
