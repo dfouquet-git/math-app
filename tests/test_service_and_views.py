@@ -544,3 +544,18 @@ def test_admin_changes_student_avatar(env):
     home.session_state["uid"], home.session_state["role"] = uid, "student"
     home.run()
     assert "🏒" in home.title[0].value
+
+
+def test_journal_entries_hide_redos_keep_first_score(env):
+    uid, service = env
+    entries = lambda: [(e["sheet"], e["score"], e["clean"]) for e in service.journal_entries(service.history(uid))]
+    service.submit_main(service.user(uid), "E", 1, 300, {})
+    assert entries() == [(1, None, False)]                                   # pas encore corrigée : orange
+    service.grade(service.pending_grading()[0]["id"], {"a": [1, 2], "b": []})
+    assert entries() == [(1, 70, False)]
+    service.submit_redo(service.user(uid), service.pending_redos(uid)[0], 60, {})
+    service.grade(service.pending_grading()[0]["id"], {"a": [], "b": []})
+    assert entries() == [(1, 70, True)]                                      # corrigée : bleu, note de départ
+    service.submit_main(service.user(uid), "E", 1, 300, {})                  # même feuille refaite (temps trop long)
+    service.grade(service.pending_grading()[0]["id"], {"a": [], "b": []})
+    assert entries() == [(1, 70, True), (1, 100, True)]

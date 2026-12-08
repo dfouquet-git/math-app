@@ -53,7 +53,7 @@ if open_id and str(open_id).isdigit():
     viewer(int(open_id))
     st.stop()
 
-rows = service.history(uid, subject)
+rows = service.journal_entries(service.history(uid, subject))
 if not rows:
     st.info("Pas encore d'étude enregistrée dans cette matière.")
     st.stop()
@@ -62,7 +62,7 @@ me = service.user(uid, subject)
 lvl = st.segmented_control("Niveau", levels, default=me["level"] if me["level"] in levels else levels[-1],
                            label_visibility="collapsed") or levels[-1]
 rows = [r for r in rows if r["level"] == lvl]
-n_sheets = len({r["sheet"] for r in rows if r["kind"] == "main"})
+n_sheets = len({r["sheet"] for r in rows})
 
 by_day: "OrderedDict[str, list]" = OrderedDict()
 for r in rows:
@@ -91,9 +91,9 @@ for day in reversed(list(by_day)):
             if not i:
                 continue
             graded = i["status"] == "graded" and i["score"] is not None
-            cls = "c" + (" redo" if i["kind"] == "redo" else "") + ("" if graded else " wait")
+            cls = "c" + ("" if i["clean"] else " todo") + ("" if graded else " wait")
             cells.append(f'<button type="button" class="{cls}" data-open="{i["id"]}" style="grid-column:{col}" '
-                         f'title="Ouvrir la feuille {spec.sheet_code(i["level"], i["sheet"])}"><i>{i["sheet"]}{" ↺" if i["kind"] == "redo" else ""}</i>'
+                         f'title="Ouvrir la feuille {spec.sheet_code(i["level"], i["sheet"])}"><i>{i["sheet"]}</i>'
                          f'<b>{i["score"] if graded else "…"}</b></button>')
         out.append(f'<div class="row"><div class="d">{day[5:].replace("-", "/").lstrip("0") if n == 0 else ""}</div>'
                    f'<div class="m">{f"{minutes}<small> Min</small>" if n == 0 else ""}</div><div class="g">{"".join(cells)}</div></div>')
@@ -103,4 +103,4 @@ if clicked:
     st.query_params["open"] = str(clicked)
     st.rerun()
 st.caption(("Touche une feuille pour la revoir avec l'écriture de l'élève" if admin else
-            "Touche une feuille pour la revoir avec ton écriture") + " et les corrections (orange ↺ = reprise).")
+            "Touche une feuille pour la revoir avec ton écriture") + ". Note de la première correction · bleu foncé = sans erreur · orange = à corriger.")

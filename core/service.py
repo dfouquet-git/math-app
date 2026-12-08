@@ -203,6 +203,22 @@ def grade(attempt_id: int, wrong: dict, learn: bool = True, tri: dict | None = N
     _save_marks(attempt_id, marks_ink)
 
 
+def journal_entries(rows) -> list[dict]:
+    """Journal : une entrée par étude (les reprises de correction ne sont pas listées), avec la note de la première
+    correction ; « clean » dès que la feuille est sans erreur, d'emblée ou après ses reprises. Une feuille refaite à
+    cause d'un temps trop long est une nouvelle étude : elle réapparaît avec sa propre note."""
+    by_id = {r["id"]: r for r in rows}
+    out = []
+    for r in rows:
+        if r["kind"] != "main":
+            continue
+        last = r
+        while last["redone_by"] in by_id:
+            last = by_id[last["redone_by"]]
+        out.append({**dict(r), "clean": last["status"] == "graded" and not last["needs_redo"]})
+    return out
+
+
 def score_chain(attempt_id: int | None) -> list[int]:
     """Notes successives d'une feuille : 1re correction, puis chaque reprise, jusqu'à la tentative donnée (comprise
     si elle est déjà notée). Ex. [80, 90, 100]."""

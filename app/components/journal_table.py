@@ -31,7 +31,7 @@ CSS = """
 .jt button.c{display:block;padding:0;background:#fff;font-family:inherit;cursor:pointer;color:#0a3d6b;border:1.5px solid #0a3d6b;border-radius:4px;overflow:hidden;text-align:center;margin:0 1px}
 .jt button.c i{display:block;font-style:normal;background:#0a3d6b;color:#fff;font-size:10px;line-height:13px}
 .jt button.c b{display:block;font-size:16px;line-height:24px}
-.jt button.c.redo{border-color:#e08a00;color:#8a5200}.jt button.c.redo i{background:#e08a00}
+.jt button.c.todo{border-color:#e08a00;color:#8a5200}.jt button.c.todo i{background:#e08a00}
 .jt button.c.wait b{color:#889;font-weight:400}
 .jt button.c:hover{box-shadow:0 0 0 2px #46c3e6}
 """
